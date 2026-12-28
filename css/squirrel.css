@@ -1,0 +1,120 @@
+/* The mascot: colours, which parts show in each pose, and how it moves.
+   Only transform and opacity are animated, so it stays smooth on phones. */
+
+.sq {
+  --sq-fur: #dd7731;
+  --sq-dark: #b4551b;
+  --sq-deep: #8a3f14;
+  --sq-light: #f2a463;
+  --sq-cream: #ffecd4;
+  --sq-shade: #e2c19a;
+  --sq-blush: #f0a184;
+  --sq-ink: #38200f;
+  --sq-strap: #1d6b4d;
+  position: relative;
+  display: inline-block;
+  width: 160px;
+  aspect-ratio: 1;
+  flex: none;
+  color: #6d8478;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+@supports not (aspect-ratio: 1) { .sq::before { content: ""; display: block; padding-bottom: 100%; } }
+
+.sq-art { position: absolute; bottom: 0; left: 0; width: 100%; overflow: visible; display: none; }
+.sq-sit { display: block; }
+.sq[data-pose="run"] .sq-sit, .sq[data-pose="sleep"] .sq-sit { display: none; }
+.sq[data-pose="run"] .sq-run, .sq[data-pose="sleep"] .sq-sleep { display: block; }
+
+.sq-shadow { fill: #16382b; opacity: .13; }
+.sq-limb { fill: none; stroke: var(--sq-fur); stroke-width: 19; stroke-linecap: round; }
+.sq-paw { fill: var(--sq-deep); }
+.sq-limb-far { fill: none; stroke: var(--sq-dark); stroke-width: 14; stroke-linecap: round; }
+.sq-foot, .sq-foot-far { fill: none; stroke: var(--sq-deep); stroke-width: 11; stroke-linecap: round; }
+.sq-line { fill: none; stroke: var(--sq-ink); stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
+.sq-thin { stroke-width: 3.4; }
+.sq-glasses { fill: rgba(255, 255, 255, .28); stroke: var(--sq-ink); stroke-width: 3.6; stroke-linecap: round; }
+
+/* Which parts belong to which pose */
+.sq [data-for] { display: none; }
+.sq[data-pose="idle"]  [data-for~="idle"],
+.sq[data-pose="wave"]  [data-for~="wave"],
+.sq[data-pose="throw"] [data-for~="throw"],
+.sq[data-pose="read"]  [data-for~="read"],
+.sq[data-pose="think"] [data-for~="think"],
+.sq[data-pose="cheer"] [data-for~="cheer"],
+.sq[data-pose="oops"]  [data-for~="oops"],
+.sq[data-pose="hold"]  [data-for~="hold"] { display: inline; }
+
+/* Joints */
+.sq-all { transform-origin: 142px 226px; }
+.sq-tail { transform-origin: 118px 208px; animation: sq-sway 3.4s ease-in-out infinite alternate; }
+.sq-body { transform-origin: 142px 226px; animation: sq-breathe 2.6s ease-in-out infinite alternate; }
+.sq-head { transform-origin: 143px 132px; animation: sq-nod 4.2s ease-in-out infinite alternate; }
+.sq-ear-l { transform-origin: 114px 58px; transition: transform .25s; }
+.sq-ear-r { transform-origin: 172px 58px; transition: transform .25s; animation: sq-ear 5.3s ease-in-out infinite; }
+.sq-eyes { transform-origin: 143px 87px; animation: sq-blink 4.7s linear infinite; }
+.sq-look { transform: translate(var(--look-x, 0), var(--look-y, 0)); transition: transform .12s ease-out; }
+.sq-arm-wave { transform-origin: 177px 150px; animation: sq-wave .42s ease-in-out infinite alternate; }
+.sq-arm-throw { transform-origin: 177px 150px; transform: rotate(96deg); }
+.sq-arm-up-l { transform-origin: 109px 150px; animation: sq-pump-l .3s ease-in-out infinite alternate; }
+.sq-arm-up-r { transform-origin: 176px 150px; animation: sq-pump-r .3s ease-in-out infinite alternate; }
+.sq-lace { transform-origin: 143px 130px; animation: sq-sway 2.9s ease-in-out infinite alternate-reverse; }
+
+.sq[data-pose="wave"] .sq-head { animation: sq-tilt 1.1s ease-in-out infinite alternate; }
+.sq[data-pose="cheer"] .sq-all { animation: sq-jump .62s cubic-bezier(.3, .1, .4, 1) infinite; }
+.sq[data-pose="cheer"] .sq-tail { animation-duration: .31s; }
+.sq[data-pose="think"] .sq-look { transform: translate(3px, -4px); }
+.sq[data-pose="think"] .sq-head { animation: none; transform: rotate(5deg); }
+.sq[data-pose="read"] .sq-look { transform: translate(0, 4px); animation: sq-scan 3.6s ease-in-out infinite; }
+.sq[data-pose="oops"] .sq-look { transform: translate(0, 3px); }
+.sq[data-pose="oops"] .sq-head { animation: none; transform: rotate(-5deg) translateY(4px); }
+.sq[data-pose="oops"] .sq-ear-l { transform: rotate(-32deg); }
+.sq[data-pose="oops"] .sq-ear-r { transform: rotate(32deg); animation: none; }
+.sq.is-hopping .sq-all { animation: sq-jump .62s cubic-bezier(.3, .1, .4, 1); }
+
+.sq-nap { transform-origin: 122px 160px; animation: sq-nap 2.8s ease-in-out infinite alternate; }
+.sq-zzz path { opacity: 0; animation: sq-zzz 3.6s ease-in-out infinite; }
+.sq-zzz path:nth-child(2) { animation-delay: .7s; }
+.sq-zzz path:nth-child(3) { animation-delay: 1.4s; }
+
+/* Bounding run: legs gather under the body, then reach out */
+.sq-run-all { transform-origin: 145px 130px; animation: sq-bound .36s cubic-bezier(.45, 0, .55, 1) infinite; }
+.sq-run-tail { transform-origin: 110px 116px; animation: sq-run-tail .36s ease-in-out infinite; }
+.sq-run-head { transform-origin: 184px 100px; animation: sq-run-head .36s ease-in-out infinite; }
+.sq-leg-bn, .sq-leg-bf { transform-origin: 118px 120px; animation: sq-kick .36s ease-in-out infinite; }
+.sq-leg-fn, .sq-leg-ff { transform-origin: 176px 118px; animation: sq-reach .36s ease-in-out infinite; }
+.sq-leg-bf, .sq-leg-ff { animation-delay: -.05s; }
+
+@keyframes sq-sway { from { transform: rotate(-2.5deg); } to { transform: rotate(3deg); } }
+@keyframes sq-breathe { from { transform: none; } to { transform: scale(1.012, 1.02); } }
+@keyframes sq-nod { from { transform: rotate(-1.4deg); } to { transform: rotate(1.6deg) translateY(1px); } }
+@keyframes sq-tilt { from { transform: rotate(-2deg); } to { transform: rotate(5deg); } }
+@keyframes sq-ear { 0%, 88%, 96%, 100% { transform: none; } 92% { transform: rotate(9deg); } 94% { transform: rotate(-3deg); } }
+@keyframes sq-blink { 0%, 95%, 100% { transform: none; } 97.500% { transform: scaleY(.08); } }
+@keyframes sq-scan { 0%, 100% { transform: translate(-3px, 4px); } 50% { transform: translate(3px, 4px); } }
+@keyframes sq-wave { from { transform: rotate(-9deg); } to { transform: rotate(17deg); } }
+@keyframes sq-pump-l { from { transform: rotate(5deg); } to { transform: rotate(-9deg); } }
+@keyframes sq-pump-r { from { transform: rotate(-5deg); } to { transform: rotate(9deg); } }
+@keyframes sq-jump {
+  0%, 100% { transform: scale(1.05, .93); }
+  22% { transform: translateY(-14px) scale(.96, 1.06); }
+  48% { transform: translateY(-34px); }
+  78% { transform: translateY(-8px) scale(.98, 1.04); }
+}
+@keyframes sq-nap { from { transform: none; } to { transform: scale(1.012, 1.035); } }
+@keyframes sq-zzz { 0% { opacity: 0; transform: translateY(8px); } 30%, 60% { opacity: .9; } 90%, 100% { opacity: 0; transform: translateY(-8px); } }
+@keyframes sq-bound {
+  0%, 100% { transform: translateY(4px) rotate(3deg) scaleX(.95); }
+  50% { transform: translateY(-15px) rotate(-5deg) scaleX(1.06); }
+}
+@keyframes sq-run-tail { 0%, 100% { transform: rotate(9deg); } 50% { transform: rotate(-9deg); } }
+@keyframes sq-run-head { 0%, 100% { transform: rotate(-4deg); } 50% { transform: rotate(5deg); } }
+@keyframes sq-kick { 0%, 100% { transform: rotate(-34deg); } 50% { transform: rotate(46deg); } }
+@keyframes sq-reach { 0%, 100% { transform: rotate(38deg); } 50% { transform: rotate(-50deg); } }
+
+/* People who ask for less motion get a still, friendly squirrel */
+.calm .sq *, .calm .sq { animation: none !important; transition: none !important; }
+.calm .sq-zzz path { opacity: .8; }

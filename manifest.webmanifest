@@ -1,0 +1,22 @@
+{
+  "name": "Iskwirrel",
+  "short_name": "Iskwirrel",
+  "description": "An offline web app for organizing student schedules and creating reviewers and quizzes.",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f3f8f4",
+  "theme_color": "#f3f8f4",
+  "categories": ["education", "productivity"],
+  "icons": [
+    { "src": "assets/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "assets/icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "assets/icons/icon-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Today’s schedule", "url": "./#/schedule" },
+    { "name": "Reviewers", "url": "./#/reviewers" },
+    { "name": "Quizzes", "url": "./#/quizzes" }
+  ]
+}

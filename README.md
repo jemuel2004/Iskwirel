@@ -1,0 +1,119 @@
+# Iskwirrel
+
+An offline web app for organizing student schedules and creating reviewers and quizzes. Upload a picture of your schedule and it becomes a calendar. Upload a PDF or PowerPoint and it becomes a reviewer with a quiz. A squirrel named Iskwirrel welcomes you and stays with you on every screen.
+
+There is no account and nothing to pay. What you add or upload stays in your browser and is not sent anywhere.
+
+## Open it
+
+| You want to | Do this |
+|---|---|
+| Use it right away | Double-click `index.html`. It works without internet. |
+| Install it on a Windows computer | Double-click `start.bat`. In the page that opens, go to **Settings** and choose **Install Iskwirrel**. From then on, open it like any other app, with or without internet. This needs [Node.js](https://nodejs.org), which is free. |
+| Use it on a phone | Put this folder on a website that uses https, such as Netlify or GitHub Pages. Open the address in Chrome, then install it from the browser menu. On an iPhone, open it in Safari, tap Share, then Add to Home Screen. |
+
+On a Mac or Linux computer, run `node server.js --open` instead of `start.bat`.
+
+**Pick one way and keep using it.** Each way keeps its own data, so classes you add through `index.html` will not show up in the installed app. To move them, go to **Settings**, choose **Back up**, then choose **Restore a backup** in the other one.
+
+The browser inside Messenger or Facebook is one of those separate places, and it cannot install apps. If someone sends you the link there, open it in Chrome or Safari first.
+
+**To update a website**, put the new folder in the same place. People see the new version the second time they open it, and what they added stays.
+
+## Upload instead of typing
+
+**Your schedule.** Go to **Schedule** and choose **Upload schedule**. Pick a screenshot, a photo or a PDF, or several of them at once. Iskwirrel reads the subjects, days, times, rooms and teachers, and throws each class into its place in your week. Tap the screen to skip the show. For a new term, choose **Upload schedule** under **+** or **Manage**. Iskwirrel asks if the classes you have now should stay or go to the archive.
+
+**Your lessons.** Go to **Reviewers** or **Quizzes** and choose **Upload a file**. Pick a PDF, a PowerPoint (`.ppt` or `.pptx`), a Word file (`.docx`) or photos of the pages. What is in it becomes a short lesson to read, with key terms, flashcards and a quiz. From **Quizzes**, you can start the quiz right away.
+
+You can also drop a file on the page, or paste a screenshot with Ctrl+V.
+
+Look through the result once, because a picture can be misread:
+
+- A class with a **?** was hard to read. Tap it to check it.
+- A class whose name, day or time could not be read is listed above the calendar. Tap it and fill in what is missing.
+- **Compare** shows your picture next to the classes, and **Undo** takes everything back.
+
+What to expect:
+
+- Screenshots and PDFs are read best. For a photo, hold the phone straight above the page, in good light.
+- Blurry pictures can be read too. A little out of focus, or a small copy from a chat, is mostly fine. The more a schedule is blurred or shaken, the more classes get a **?** or are left for you to finish. Read a blurry lesson through once and fix what is wrong. If too little of a picture can be trusted, Iskwirrel says so and tells you how to get a better one.
+- Handwriting cannot be read. Small, pale or decorative letters are often misread.
+- Files with headings, bold terms and sentences like "Osmosis is ..." give the best reviewers. So do plain lists with one term and its meaning on each line.
+- Files with a password and older Word files (`.doc`) cannot be opened. Save a copy without the password, or as `.docx` or PDF.
+- Reading happens on your own device, so a long scanned file can take some minutes on a phone.
+- When Iskwirrel runs from a website, it saves its reading tools (about 9 MB) the first time you are online. After that, uploads work without internet too. **Settings** shows whether they are ready.
+
+## What it does
+
+- **Home** shows today's classes along a branch, with the squirrel standing at the current time. Below it are your to-dos and what to review next.
+- **Schedule** shows your week. Every class is a box with its name, time and room. Tap a class to edit, archive or delete it.
+- **On a phone**, the whole week fits on the screen. Long names are shortened to a code, which you can change under **Settings**, **Subjects**. Choose **Day** to see one day at a time.
+- **Days** have a column each. If your classes repeat, choose **Joined days** in **Settings**, and days with the same classes share one column, such as **MTH**, **TF** and **WED**.
+- **Manage**, on the Schedule page, lists all your classes. Archive or delete one or all of them. An archived schedule can be renamed and restored at any time.
+- **To do** is next to your classes. Type a to-do the way you would say it, like `Math quiz fri 3pm`, and the date is filled in for you.
+- **Reviewers** go through your lesson topic by topic: first what the topic is about, then its ideas one by one. Next to the explanation from your file stands **In real life**, a short comparison with something you know. What a long text says besides waits under **More from the lesson**. **Key terms** shows only the terms and their meanings, and you can hide the meanings to test yourself. There are flashcards too, and you can edit, share, print or archive a reviewer.
+- **Quizzes** come from your reviewers, so there is nothing to write. They keep to the terms, names and numbers of that one lesson, and never ask about the comparisons with real life. Tap **Start**, then choose how long it is (5, 10 or 20 questions), how hard (**Easy**, **Average** or **Difficult**) and which kinds of questions: multiple choice, true or false, identification and enumeration. A quiz begins with the terms you know least, and after a wrong answer it tells you what is right. Passing is 75%.
+- **Settings** has your name, the theme, the animations, the days in the timetable, your subjects and your backups.
+
+After you archive or delete something, **Undo** stays on the screen for a few seconds.
+
+To put your week on paper, open **Schedule** on a computer and press Ctrl+P. It fits on one page.
+
+## No file? Paste the text
+
+You can also paste text from a registration form, a chat or a document. The app shows what it understood before it saves anything.
+
+For a schedule, choose **Add a class yourself** on the empty Schedule page, or **Add a class** under **Manage** if you already have classes. Then choose **Paste many classes as text** and put one class on each line:
+
+```
+Math MWF 8:00-9:30 AM Rm 204
+Biology TTh 1-2:30pm Lab 2
+```
+
+For a reviewer, choose **+**, then **Paste notes**:
+
+```
+Cell Biology
+Nucleus - holds the DNA
+Ribosome: builds proteins
+Stages of mitosis:
+- Prophase
+- Metaphase
+```
+
+## Good to know
+
+- Clearing your browser data also clears Iskwirrel. Back up to a file now and then, and always before you change browsers or devices.
+- It cannot remind you while it is closed.
+- Reviewers and quizzes are put together from the words of your own file, by fixed rules and not by AI. Where the rules are not sure how a sentence goes, they quote your file. If a reviewer has a mistake, its quiz will too.
+- The comparisons with real life are not from your file. They are a collection of about 3,600 that was written for this app, and Iskwirrel looks for the one that fits the term and the lesson. Where none fits, none is shown. A comparison helps you to understand, but it is never exact. To change one, open **Edit** and write your own under **In real life**, or empty the box to have none.
+- It has been checked in Chrome, Edge and Firefox on a Windows computer, and an earlier version was used on an Android phone. It has not been tried in Safari (iPhone, iPad and Mac) yet.
+
+## If you change the code
+
+It is plain HTML, CSS and JavaScript, with nothing to install or build. Edit a file, then refresh the page.
+
+| File or folder | What is in it |
+|---|---|
+| `js/logic.js` | Dates, the timetable, reading pasted text, checking answers |
+| `js/language.js` | Whole sentences and questions out of a term and its meaning |
+| `js/lesson.js`, `js/quiz.js` | The lesson of a reviewer, and the questions of a quiz with their wrong answers |
+| `js/life.js`, `js/life/` | The comparisons with real life. Each line in `js/life/` has the names of a thing, then ` = `, then the comparison. Add a line for a term that has none, or change one. How the lines work is explained in `js/life.js`, and `node --test` checks their form. |
+| `js/core.js` | Drawing screens, handling taps, moving between pages |
+| `js/store.js` | Saving, backing up and restoring data |
+| `js/squirrel.js`, `css/squirrel.css` | The squirrel's drawing, poses and movement |
+| `js/show.js` | The squirrel throwing new classes into the timetable |
+| `js/parts.js` | Pieces shared by several screens |
+| `js/screens/` | One file for each screen. `schedule.js` draws the timetable, and `manage.js` has the class card, the Manage page and the archive. `reviewers.js` is the list of reviewers, `summary.js` one of them to read, and `editor.js` the page to change it. `upload.js` has the upload buttons, the progress and what happens with the result. |
+| `js/reading/` | Reading uploads. A schedule goes through `picture.js` (finds the writing and the lines), `words.js` (reads it, with `letters.js` for the letters and `sense.js` for what they most likely say) and `timetable.js` (makes classes of them). A lesson goes through `office.js`, `pages.js` or `scan.js`, then `reviewer.js`. `reader.js` runs it all. |
+| `vendor/` | The reading tools made by others, the network in `letters.js`, and `build.js`, which packed them |
+| `js/sample.js` | The sample data |
+| `css/base.css`, `css/screens.css`, `css/study.css` | Colors, text, buttons and forms, then the layout of each screen, then reviewers and quizzes |
+| `sw.js` | The offline copy. If you add a file to the app, add it to the list here too. For a new version, raise the number of `CACHE` here and of `Isk.VERSION` in `js/core.js`. If you change a file in `vendor/`, raise the number of `TOOLS`. |
+| `tests/` | Checks you can run with `node --test` |
+| `promo/` | Pictures for social media: a post, a story and a wide one, in Taglish and in English. The app itself does not use them. They are made from `promo/source/poster.html`. |
+
+## Credits
+
+The fonts are Gabarito, Atkinson Hyperlegible Next and Kalam, used under the SIL Open Font License (see `assets/fonts/OFL.txt`). Uploads are read with Tesseract OCR, PDF.js, fflate and a small network from PaddleOCR that was trained further on blurry class schedules and lessons (see `vendor/LICENSES.txt`). The squirrel, scenery and icons were drawn for this app.

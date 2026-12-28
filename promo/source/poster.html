@@ -1,0 +1,174 @@
+<!doctype html>
+<!-- The promotional graphic for Iskwirrel. ?size=post|story|wide  &lang=tl|en
+     The squirrel, the fonts and the colours come from the app itself. -->
+<html lang="en" data-theme="light" class="calm">
+<head>
+<meta charset="utf-8">
+<title>Iskwirrel promo</title>
+<link rel="stylesheet" href="../../css/squirrel.css">
+<link rel="stylesheet" href="../../css/base.css">
+<script src="../../js/logic.js"></script><script src="../../js/core.js"></script><script src="../../js/squirrel.js"></script>
+<style>
+  body { position: relative; overflow: hidden; min-height: 0; color: #fdfbf2; font-family: var(--body);
+    background: radial-gradient(120% 90% at 78% 62%, #2b8661 0, #1d6b4d 34%, #124733 72%, #0d3829 100%); }
+  .post { width: 1080px; height: 1350px; } .story { width: 1080px; height: 1920px; } .wide { width: 1200px; height: 630px; }
+  body > *, .art > * { position: absolute; }
+  svg { overflow: visible; }
+
+  .logo { left: 72px; top: 56px; display: flex; align-items: center; gap: 19px; font: 800 54px/1 var(--display); letter-spacing: -.012em; }
+  .logo img { width: 76px; height: 76px; border-radius: 17px; box-shadow: 0 0 0 2.5px rgb(255 255 255 / .2); }
+  /* The question of a student, and the answer of the squirrel */
+  h1 { left: 67px; top: 158px; margin: 0; font: 800 101px/1 var(--display); letter-spacing: -.024em; white-space: pre; text-wrap: initial; color: #bfe5cf; }
+  h1 b { display: block; margin: 2px 0 0 -4px; font-size: 182px; font-weight: 800; line-height: .86; letter-spacing: 0; color: #fdfbf2; }
+  .sub { left: 72px; top: 458px; font-size: 35px; line-height: 1.32; color: #d2ecdd; white-space: pre; }
+  .facts { left: 0; right: 0; bottom: 33px; text-align: center; font: 600 40px/1 var(--display); color: #f6fbf2; }
+
+  .land, .front { left: 0; bottom: 0; width: 100%; }
+  .corner { right: 0; top: 0; width: 260px; height: 200px; }
+
+  /* Everything in the scene is placed on a sheet of 1080 x 1350, which each format moves and scales as one. */
+  .art { left: 0; top: 0; width: 1080px; height: 1350px; transform-origin: 0 0; }
+  .glow { left: 238px; top: 624px; width: 824px; height: 824px; border-radius: 50%; background: radial-gradient(circle at 50% 38%, #52b487, #359169 56%, #2c8561 92%); }
+
+  /* The phone: a thin metal edge, black glass, the real app */
+  .phone { left: 552px; top: 446px; width: 492px; height: 1060px; padding: 13px; border-radius: 74px; transform: rotate(4.5deg); transform-origin: 50% 30%;
+    background: linear-gradient(100deg, #7fa395, #21443a 5%, #0c1f19 9%, #0a1a15 90%, #1b3930 95%, #6d9384);
+    box-shadow: 0 0 0 1.5px #071410, 0 50px 90px rgb(3 22 15 / .55), 0 16px 30px rgb(3 22 15 / .35); }
+  .glass { position: relative; width: 100%; height: 100%; border-radius: 62px; overflow: hidden; background: #f3f8f4; box-shadow: 0 0 0 5px #050d0a; }
+  .glass img { position: absolute; left: 0; top: 52px; width: 100%; }
+  .status { position: absolute; z-index: 2; left: 0; right: 0; top: 0; height: 58px; display: flex; align-items: center; justify-content: space-between; padding: 4px 38px 0; background: #f3f8f4; color: #15332a; font: 600 21px/1 var(--display); }
+  .status svg { width: 74px; height: 22px; }
+  .hole { position: absolute; z-index: 3; left: 50%; top: 18px; width: 23px; height: 23px; margin-left: -12px; border-radius: 50%; background: #07120e; }
+
+  /* A class in the air: the box of the app, larger */
+  .toss { left: 470px; top: 770px; padding: 18px 26px 18px 32px; border-radius: 20px; background: var(--c-soft); color: var(--c-ink); transform: rotate(-11deg);
+    box-shadow: inset 11px 0 0 var(--c), 0 26px 44px rgb(4 28 20 / .42), 0 6px 12px rgb(4 28 20 / .2); font-size: 27px; line-height: 1.26; white-space: nowrap; }
+  .toss b { display: block; font: 700 42px/1.08 var(--display); }
+  .toss span { display: block; font-weight: 600; }
+
+  .sheet-a, .sheet-b { width: 452px; background: #fff; color: #15332a; box-shadow: 0 26px 48px rgb(4 28 20 / .4), 0 4px 10px rgb(4 28 20 / .16); }
+  .tab { position: absolute; right: 26px; bottom: 100%; height: 46px; padding: 0 20px; margin-bottom: -1px; border-radius: 13px 13px 0 0; background: #2c7f50; color: #fff; font: 700 27px/47px var(--display); }
+  .sheet-a { left: 580px; top: 902px; height: 300px; padding: 24px 28px; border-radius: 24px; transform: rotate(3deg); }
+  .sheet-a h2 { display: flex; align-items: center; gap: 14px; font: 700 33px/1 var(--display); }
+  .sheet-a h2 i { flex: none; width: 44px; height: 44px; border-radius: 11px; background: #2c7f50; color: #fff; font: 700 27px/44px var(--display); text-align: center; }
+  .sheet-a p { width: 318px; margin-top: 13px; font-size: 27px; line-height: 1.4; }
+  .sheet-a mark { padding: 0 3px; border-radius: 5px; background: linear-gradient(transparent 52%, #bfe0cc 52%); color: inherit; font-weight: 700; }
+  .sheet-b { left: 596px; top: 1056px; padding: 24px 24px 24px 74px; border-radius: 14px; background: linear-gradient(90deg, transparent 52px, #ec9f98 52px 55px, transparent 55px), #fff; transform: rotate(-2deg); }
+  .sheet-b .tab { right: 16px; background: #ee9149; color: #2f1604; }
+  .sheet-b em { position: absolute; left: 15px; top: 25px; font: 700 27px/1 var(--hand); color: #3c564b; }
+  .sheet-b h2 { font: 700 32px/1.1 var(--display); }
+  .sheet-b ol { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 15px; }
+  .sheet-b li { display: flex; align-items: center; gap: 10px; height: 54px; padding: 0 8px; border: 2.5px solid #d5e2d9; border-radius: 14px; font-size: 25px; color: #52675d; white-space: nowrap; }
+  .sheet-b li i { flex: none; width: 35px; height: 35px; border: 2.5px solid #7f9087; border-radius: 50%; font: 700 19px/30px var(--display); text-align: center; }
+  .sheet-b .yes { border-color: #1c7747; background: #dcf2e4; color: #15332a; font-weight: 600; }
+  .sheet-b .yes i { border-color: #1c7747; background: #1c7747; color: #fff; }
+
+  .branch { left: 0; top: 930px; width: 1080px; height: 420px; }
+  .squirrel { left: 4px; top: 690px; } .squirrel .sq { width: 548px; }
+  .files { left: 92px; top: 968px; width: 212px; height: 212px; filter: drop-shadow(0 8px 12px rgb(60 24 4 / .35)); }
+  .paw { left: 4px; top: 690px; width: 548px; height: 548px; }
+
+  /* Story: the top and the bottom belong to the app that shows it */
+  .story .logo { top: 256px; } .story h1 { top: 360px; } .story .sub { top: 660px; }
+  .story .art { transform: translate(0, 204px); }
+  .story .facts { bottom: 372px; }
+  .story .corner { transform: scale(1.5); transform-origin: 100% 0; }
+  .low { display: none; } .story .low { display: block; left: 0; bottom: 0; width: 260px; height: 200px; transform: rotate(180deg) scale(1.6); transform-origin: 50% 50%; margin: 0 0 60px 78px; opacity: .8; }
+
+  /* Wide: words on the left, the scene on the right */
+  .wide .logo { left: 56px; top: 46px; gap: 14px; font-size: 38px; } .wide .logo img { width: 54px; height: 54px; border-radius: 12px; }
+  .wide h1 { left: 53px; top: 132px; font-size: 62px; } .wide h1 b { font-size: 148px; } .wide .sub { left: 56px; top: 348px; font-size: 26px; }
+  .wide .facts { left: 56px; right: auto; bottom: 27px; font-size: 26px; }
+  .wide .art { transform: translate(550px, -196px) scale(.6); }
+  .wide .corner { transform: scale(.7); transform-origin: 100% 0; }
+  .logo, h1, .sub, .facts { z-index: 2; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" aria-hidden="true"><defs>
+  <g id="leaf"><path d="M0 0C-4 -34 22 -66 66 -70C70 -28 44 2 0 0Z"/><path d="M0 0C16 -20 36 -42 66 -70C70 -28 44 2 0 0Z" fill="#000" opacity=".13"/></g>
+  <linearGradient id="hill1"><stop offset="0" stop-color="#2a8560"/><stop offset="1" stop-color="#379a70"/></linearGradient>
+  <linearGradient id="hill2"><stop offset="0" stop-color="#379a6f"/><stop offset="1" stop-color="#4db386"/></linearGradient>
+  <linearGradient id="rim" x1="0" y1=".6" x2="1" y2=".1"><stop offset=".45" stop-color="#ffd3a1" stop-opacity="0"/><stop offset="1" stop-color="#ffd3a1"/></linearGradient>
+</defs></svg>
+
+<svg class="corner" viewBox="820 0 260 200" aria-hidden="true"><g id="twig" opacity=".75" transform="translate(14 -34)">
+  <path d="M1100 6C1030 18 960 44 902 92" fill="none" stroke="#1d6a4e" stroke-width="9" stroke-linecap="round"/>
+  <g fill="#20734f"><use href="#leaf" transform="translate(1040 22) rotate(118) scale(1.450)"/><use href="#leaf" transform="translate(972 52) rotate(104) scale(1.400)"/><use href="#leaf" transform="translate(904 92) rotate(142) scale(1.350)"/></g>
+  <g fill="#24805a"><use href="#leaf" transform="translate(1000 36) rotate(-62) scale(1.200)"/><use href="#leaf" transform="translate(932 70) rotate(-100) scale(1.150)"/></g>
+</g></svg>
+
+<div class="logo"><img src="../../assets/icons/icon.svg" alt=""><span>Iskwirrel</span></div>
+<h1></h1>
+<p class="sub"></p>
+
+<div class="art">
+  <svg class="loose" viewBox="0 0 1080 1350" width="1080" height="1350" aria-hidden="true"><use href="#leaf" fill="#3f9a70" transform="translate(806 396) rotate(-24) scale(.8)"/><use href="#leaf" fill="#2f8a62" transform="translate(972 352) rotate(58) scale(.6)"/></svg>
+  <div class="glow"></div>
+  <svg class="hills" viewBox="0 0 1080 1350" width="1080" height="1350" aria-hidden="true">
+    <path fill="url(#hill1)" d="M-1100 1200C-760 1140 -330 1150 0 1078C150 1010 330 1020 520 1060S900 1110 1080 1020V1420H-1100Z"/>
+    <path fill="url(#hill2)" d="M-1100 1236C-760 1190 -300 1220 0 1160C200 1100 420 1120 640 1160S960 1190 1080 1140V1420H-1100Z"/>
+  </svg>
+  <div class="phone"><div class="glass"><div class="status"><span>7:20</span><svg viewBox="0 0 74 22"><path fill="none" stroke="#15332a" stroke-width="3" stroke-linecap="round" d="M3 9a15 15 0 0 1 20 0M7 13.500a9 9 0 0 1 12 0"/><circle cx="13" cy="18" r="2" fill="#15332a"/><rect x="36.500" y="4.500" width="30" height="15" rx="4.500" fill="none" stroke="#15332a" stroke-width="2.500"/><rect x="40" y="8" width="19" height="8" rx="2" fill="#15332a"/><path d="M70 9.500v5" stroke="#15332a" stroke-width="3" stroke-linecap="round"/></svg></div><i class="hole"></i><img src="phone-week.png" alt=""></div></div>
+  <svg class="branch" viewBox="0 0 1080 420" aria-hidden="true">
+    <path fill="none" stroke="#6b4223" stroke-width="12" stroke-linecap="round" d="M462 276C490 226 508 204 540 186"/>
+    <path fill="none" stroke="#8a5a35" stroke-width="4" stroke-linecap="round" d="M466 262C490 220 508 200 538 183"/>
+    <use href="#leaf" fill="#6cc28f" transform="translate(536 190) rotate(14) scale(.92)"/><use href="#leaf" fill="#4fa678" transform="translate(504 216) rotate(-52) scale(.7)"/>
+    <path fill="#6b4223" d="M-1100 300C-700 282 -260 276 -20 258C120 242 250 264 400 258S600 266 700 236L706 246C640 288 520 298 400 302S140 294 -20 318C-300 340 -700 340 -1100 366Z"/>
+    <path fill="#a06c43" d="M-1100 300C-700 282 -260 276 -20 258C120 242 250 264 400 258S600 266 700 236L704 242C630 274 520 276 400 270S140 260 -20 278C-300 296 -700 300 -1100 322Z"/>
+    <path fill="none" stroke="#54321a" stroke-width="3" stroke-linecap="round" opacity=".55" d="M24 292q60 -8 120 -5M190 286q50 4 96 3M330 288q60 0 110 -5M60 304q30 -5 60 -5M470 278q50 -3 80 -13M-160 302q60 -8 110 -8"/>
+    <ellipse cx="335" cy="272" rx="118" ry="9" fill="#3d2110" opacity=".4"/>
+  </svg>
+  <div class="sheet-a"><b class="tab">Reviewer</b><h2><i>1</i>What a cell is</h2><p>The <mark>cell</mark> is the smallest unit of life.</p></div>
+  <div class="sheet-b"><b class="tab">Quiz</b><em>1.</em><h2>What builds proteins?</h2><ol><li><i>A</i>Nucleus</li><li class="yes"><i>B</i>Ribosome</li><li><i>C</i>Vacuole</li><li><i>D</i>Cell wall</li></ol></div>
+  <div class="squirrel"></div>
+  <div class="toss" data-c="plum"><b>English</b><span>10–11:30 AM</span>Rm 108</div>
+  <!-- What you upload: a photo of a printed schedule, and a lesson -->
+  <svg class="files" viewBox="0 0 190 190" aria-hidden="true">
+    <g transform="rotate(-37 150 164)">
+      <rect x="22" y="18" width="116" height="144" rx="9" fill="#f7fbf8"/><rect x="31" y="27" width="98" height="112" rx="4" fill="#b7c7d6"/>
+      <g transform="rotate(4 80 84)"><rect x="39" y="35" width="82" height="96" fill="#fff"/><rect x="39" y="35" width="82" height="17" fill="#38536b"/><path d="M59.500 35v96M80 35v96M100.500 35v96M39 71.500h82M39 91h82M39 111h82" stroke="#8fa3b4" stroke-width="2.500"/><path d="M61 54h17v16H61zM102 74h17v16h-17zM82 93h17v17H82zM41 93h17v17H41z" fill="#c3d2de"/><path d="M44 43.500h11M64.500 43.500h11M85 43.500h11M105.500 43.500h11" stroke="#fff" stroke-width="3.500"/></g>
+    </g>
+    <g transform="rotate(-9 150 160)"><path d="M52 24h72l26 26v104a10 10 0 0 1-10 10H52a10 10 0 0 1-10-10V34a10 10 0 0 1 10-10z" fill="#fff"/><path d="M124 24l26 26h-20a6 6 0 0 1-6-6z" fill="#d9e4de"/><rect x="42" y="66" width="78" height="38" rx="7" fill="#cc3b2f"/><text x="81" y="94" text-anchor="middle" font-family="Gabarito" font-weight="800" font-size="28" fill="#fff">PDF</text><path d="M60 122h70M60 138h48" stroke="#c9d8d0" stroke-width="7" stroke-linecap="round"/></g>
+  </svg>
+  <svg class="paw" viewBox="0 0 240 240" aria-hidden="true"><circle cx="113" cy="187" r="9.500" fill="#8a3f14"/><path d="M106.500 183.500q3 1.500 6 .5M105.500 188.500q3.500 1.500 7 .5" fill="none" stroke="#5f2809" stroke-width="1.600" stroke-linecap="round"/></svg>
+</div>
+
+<svg class="front" aria-hidden="true"></svg>
+<svg class="low" viewBox="820 0 260 200" aria-hidden="true"><use href="#twig"/></svg>
+<p class="facts"></p>
+
+<script>
+{
+  const q = new URLSearchParams(location.search), size = q.get('size') || 'post', lang = q.get('lang') || 'tl', $ = (s) => document.querySelector(s);
+  document.body.className = size;
+  const T = {
+    tl: { ask: 'Hala, may quiz bukas?', answer: 'Kalma.', sub: 'Upload mo lang ang files mo.\nMay schedule, reviewer,\nat quiz ka na.', facts: 'Libre. Walang account. Gumagana kahit offline.' },
+    en: { ask: 'Wait, quiz tomorrow?', answer: 'Relax.', sub: 'Just upload your files.\nGet a schedule, reviewer\nand quiz.', facts: 'Free. No account. Works offline.' },
+  }[lang];
+  $('h1').append(T.ask, Object.assign(document.createElement('b'), { textContent: T.answer })); $('.sub').textContent = T.sub; $('.facts').textContent = T.facts;
+
+  const [w, h] = { post: [1080, 1350], story: [1080, 1920], wide: [1200, 630] }[size], front = $('.front');
+  front.setAttribute('viewBox', `0 0 ${w} ${h}`); front.style.height = `${h}px`;
+  front.innerHTML = {
+    post: '<path fill="#0b2f22" d="M0 1260C240 1234 480 1268 700 1260S980 1238 1080 1248V1350H0Z"/>',
+    story: '<path fill="#0b2f22" d="M0 1464C240 1438 480 1472 700 1464S980 1442 1080 1452V1920H0Z"/><path fill="#0f3d2c" d="M0 1660C260 1610 520 1650 760 1636S1000 1600 1080 1612V1920H0Z"/><path fill="#144a36" d="M0 1790C300 1730 560 1800 800 1776S1010 1740 1080 1752V1920H0Z"/>',
+    wide: '<path fill="#0b2f22" d="M0 556C240 536 480 572 760 560S1080 546 1200 552V630H0Z"/>',
+  }[size];
+
+  // The squirrel of the app, with a drawn arm in place of the simple one, toes, and light on the side of the phone
+  $('.squirrel').innerHTML = String(Isk.squirrel('throw'));
+  const sq = $('.squirrel .sq'), path = (part) => sq.querySelector(`${part} > path`).getAttribute('d');
+  const add = (part, markup) => { const g = document.createElementNS('http://www.w3.org/2000/svg', 'g'); g.innerHTML = markup; sq.querySelector(`${part} > path`).after(g); };
+  const rim = (d, id) => `<clipPath id="${id}"><path d="${d}"/></clipPath><path d="${d}" clip-path="url(#${id})" fill="none" stroke="url(#rim)" stroke-width="7"/>`;
+  sq.style.setProperty('--look-x', '4px'); sq.style.setProperty('--look-y', '1px');
+  sq.querySelector('.sq-shadow').remove();
+  add('.sq-head', rim(path('.sq-head'), 'on-head')); add('.sq-body', rim(path('.sq-body'), 'on-body'));
+  const arm = 'M175 137C190 146 206 139 211 116L232 120C230 151 213 169 186 169Z';
+  sq.querySelector('.sq-arm-throw').outerHTML = `<g><clipPath id="on-arm"><path d="${arm}"/></clipPath><path d="${arm}" fill="var(--sq-fur)"/>
+    <path d="M186 171C214 171 233 152 234 120" clip-path="url(#on-arm)" fill="none" stroke="var(--sq-dark)" stroke-width="9" opacity=".5"/>
+    <circle cx="221.500" cy="117.500" r="11.500" fill="var(--sq-deep)"/><path d="M216 110.500q-.5 4 .8 6.500M222 108.500q-.5 4 .8 6.500M228 110.500q-1 3.500 0 5.500" fill="none" stroke="#5f2809" stroke-width="1.700" stroke-linecap="round"/></g>`;
+  sq.querySelector('.sq-feet').insertAdjacentHTML('beforeend', '<path d="M110 219q-2 3 -1.500 6M121 218.500q-1 3 0 6.500M162 218.500q1 3 0 6.500M174 219q2 3 1.500 6" fill="none" stroke="#5f2809" stroke-width="1.800" stroke-linecap="round"/>');
+}
+</script>
+</body></html>
