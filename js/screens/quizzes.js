@@ -59,9 +59,9 @@
 
   const SIZES = [[5, '¼ sheet', 'quarter'], [10, '½ sheet', 'half'], [20, '1 whole', 'whole']];
   const LEVELS = {
-    easy: 'The answers are easy to tell apart. Good for a first look.',
-    average: 'Terms, blanks, lists and comparisons, as in a usual quiz.',
-    difficult: 'Close answers, small details and two statements to judge.',
+    easy: 'Mostly terms and their meanings. Good for a first look.',
+    average: 'Terms, facts and comparisons, as in a usual quiz.',
+    difficult: 'Close answers, small details and statements to judge.',
   };
   let plan = null;
 
@@ -143,13 +143,17 @@
   const answerText = (q) => (q.type === 'truefalse' ? truth(q, q.answer) : q.type === 'list' ? q.answers.join('; ') : q.answer);
   const responseText = (q, r) => (q.type === 'choice' ? q.options[r] : q.type === 'truefalse' ? truth(q, r) : q.type === 'list' ? r.filter(Boolean).join('; ') : r) || 'No answer';
 
+  // Long answers leave no room for the squirrel on a phone, and once one is chosen only that one and the right one are left.
+  const letters = (texts) => (texts || []).join('').length;
+  const isLong = (q) => q.prompt.length + letters(q.options) + letters(q.lines) > 300;
+
   /** The question. A blank is a line to write on; once it is answered, the right words stand there. */
   function wording(q, answered) {
     const parts = q.prompt.split(/_{3,}/), [before, after] = parts, why = q.why || '';
     const words = answered && parts.length === 2 && why.startsWith(before) && why.endsWith(after) && why.slice(before.length, why.length - after.length);
     // A formula stays on one line: "A = πr²".
     const whole = (text) => text.replace(/(^|\s)(\S{1,12}) = (?=\S)/g, '$1$2\u00a0=\u00a0');
-    return parts.map((text, i) => html`${i > 0 && (words ? html`<b class="gap">${words}</b>` : html`<span class="gap"><span class="sr">blank</span></span>`)}${whole(text)}`);
+    return parts.map((text, i) => html`${i > 0 && (words ? html`<b class="blank">${words}</b>` : html`<span class="blank"><span class="sr">blank</span></span>`)}${whole(text)}`);
   }
 
   const statements = (q, answered) => q.lines && html`<ol class="statements">${q.lines.map((text, i) => html`
@@ -165,17 +169,19 @@
     return i + j && changed.length && changed.length < 6 ? html`${a.slice(0, i).concat('').join(' ')}<b>${changed.join(' ')}</b>${[''].concat(a.slice(a.length - j)).join(' ')}` : right;
   }
 
-  /** What is right, in sentences: only where the answer alone does not tell. */
+  /** What is right, in sentences: only where the answer alone does not tell, and never a whole long list. */
   function reasons(q) {
     const lines = (q.why || '').split('\n').filter(Boolean);
+    if (letters(lines) > 240 && /^(?:remark|except|member|group)$/.test(q.form)) return [];
     if (q.type === 'truefalse') return q.answer ? [] : lines.map((text) => corrected(text, q.prompt));
+    if (q.form === 'untrue') return lines.map((text) => corrected(text, q.answer));
     if (q.form === 'judge') return lines.map((text) => { const [, n, said] = text.match(/^(II?)\. (.*)$/); return html`${n}. ${corrected(said, q.lines[n.length - 1])}`; });
     return lines;
   }
 
   function answerArea(q, mark, response) {
     if (q.type === 'choice') {
-      return html`<div class="options">${q.options.map((text, i) => {
+      return html`<div class="options ${letters(q.options) > 200 && 'is-long'} ${mark && !mark.right && 'is-missed'}">${q.options.map((text, i) => {
         const state = !mark ? '' : text === q.answer ? 'is-right' : i === response ? 'is-wrong' : 'is-out';
         return html`<button type="button" class="option ${state}" data-do="answer" data-value="${i}" ${mark && Isk.raw('aria-disabled="true"')}><span class="letter" aria-hidden="true">${'ABCDEF'[i]}</span><span>${text}</span>${mark && text === q.answer && html`<span class="sr">(right answer)</span>`}</button>`;
       })}</div>`;
@@ -195,14 +201,23 @@
     </form>`;
   }
 
+  // The answer is the one that is not so. What is so, nobody has read yet, not even who found it.
+  const NOT_SO = /^(?:judge|except|untrue|mismatch)$/;
+  // The right answer is a whole sentence that is marked already. It is not repeated below.
+  const SAYS_ALL = /^(?:meaning|pairs|correct|differ|reason)$/;
+  // The question itself says what the lesson says. Only the name is missing.
+  const SAID_ABOVE = (q) => q.type !== 'choice' || q.form === 'term' || /_{3}/.test(q.prompt);
+
   /** What to say after an answer, and what the wrong answer really is: that is where one learns the most. */
   function explained(q, mark, response) {
     const why = reasons(q), full = html`<b>${q.answer}</b>`;
-    if (q.type === 'list') return mark.right ? [] : [`You got ${mark.got} of ${mark.points}. Missing: ${mark.missing.join(', ')}.`];
-    if (mark.right) return mark.close ? [html`${mark.close === 'full' ? 'In full:' : 'Just watch the spelling:'} ${full}`] : q.type === 'truefalse' || /^(?:judge|except)$/.test(q.form) ? why : [];
+    if (q.type === 'list') { const missing = mark.right || mark.missing.join(mark.missing.some((s) => s.includes(',')) ? '; ' : ', '); return mark.right ? [] : [q.tl ? `Nakuha mo ang ${mark.got} sa ${mark.points}. Kulang pa: ${missing}.` : `You got ${mark.got} of ${mark.points}. Missing: ${missing}.`]; }
+    if (mark.right) return mark.close ? [html`${mark.close === 'full' ? 'In full:' : 'Just watch the spelling:'} ${full}`] : q.type === 'truefalse' || NOT_SO.test(q.form) ? why : [];
     if (q.type === 'truefalse') return why.length ? why : [q.tl ? 'Tama ang pahayag.' : 'The statement is true.'];
     const taken = q.type === 'choice' ? q.means && Object.hasOwnProperty.call(q.means, q.options[response]) && q.means[q.options[response]] : q.cardId && Isk.sayOf(Isk.find('reviewers', run.fromId) || { cards: [] }, response);
-    return [...(q.type === 'choice' && why.length && !/_{3}/.test(q.prompt) ? why : [html`The answer is ${full}.`]), taken && html`<span class="taken">${!/^Your answer/.test(taken) && 'About your answer: '}${taken}</span>`].filter(Boolean);
+    const about = taken && html`<span class="taken">${!/^Your answer/.test(taken) && (q.tl ? 'Tungkol sa sagot mo: ' : 'About your answer: ')}${taken}</span>`;
+    if (SAYS_ALL.test(q.form) || (!why.length && !SAID_ABOVE(q))) return [about || (q.tl ? 'Nakamarka sa itaas ang tamang sagot.' : 'The right answer is marked above.')];
+    return [...(SAID_ABOVE(q) ? [html`${q.tl ? 'Ang sagot ay' : 'The answer is'} ${full}.`] : why), about].filter(Boolean);
   }
 
   function feedback(q, mark, response) {
@@ -222,7 +237,7 @@
     render() {
       const { questions, at, marks, responses } = run;
       const q = questions[at], mark = marks[at];
-      return html`<div class="focus">
+      return html`<div class="focus ${isLong(q) && 'is-full'}">
         <header class="focus-top"><button type="button" class="icon-btn" data-do="leaveQuiz" aria-label="Leave the quiz">${icon('close')}</button>
           ${questions.length <= 20 ? html`<ol class="pips" aria-hidden="true">${questions.map((_, i) => html`<li class="${marks[i] ? (marks[i].right ? 'is-right' : 'is-wrong') : i === at && 'is-now'}"></li>`)}</ol>`
             : html`<div class="bar" aria-hidden="true"><span style="width:${at / questions.length * 100}%"></span></div>`}
@@ -231,7 +246,7 @@
           <div class="perch" aria-hidden="true">${Isk.mascot('think', 'stage-sq')}</div>
           <article class="paper quiz-paper" data-key="q-${at}">
             <span class="q-num" aria-hidden="true">${at + 1}.</span>
-            <h1 tabindex="-1"><span class="ask">${q.ask}</span>${wording(q, mark)}</h1>
+            <h1 tabindex="-1" class="${q.prompt.length > 150 && 'is-long'}"><span class="ask">${q.ask}</span>${wording(q, mark)}</h1>
             ${statements(q, mark)}
             ${answerArea(q, mark, responses[at])}
           </article>
@@ -363,7 +378,7 @@
               <li><p class="miss-q">${wording(q)}</p>${statements(q)}
                 <p class="miss-you">${icon('close')}<span><span class="sr">Your answer: </span>${responseText(q, responses[i])}</span></p>
                 <p class="miss-right">${icon('check')}<span><span class="sr">Right answer: </span>${answerText(q)}</span></p>
-                ${/^(?:claim|fact|judge|except|order|compare|member|group)$/.test(q.form) && reasons(q).map((text) => html`<p class="miss-why">${text}</p>`)}</li>`)}</ol></section>`}
+                ${/^(?:claim|fact|judge|except|untrue|mismatch|order|compare|member|group|remark)$/.test(q.form) && reasons(q).map((text) => html`<p class="miss-why">${text}</p>`)}</li>`)}</ol></section>`}
           </article>
         </div></div>`;
     },

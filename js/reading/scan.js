@@ -46,9 +46,9 @@
     return a.sure < 80 || !letters(a.text) ? 2 : 1;
   }
 
-  /** Boxes that touch each other in rows and columns: a table drawn with lines. `cells` are all closed places of the picture. */
-  function gridsOf(cells) {
-    const NEAR = 12, near = (a, b) => Math.abs(a - b) < NEAR, shared = (a0, a1, b0, b1) => Math.min(a1, b1) - Math.max(a0, b0) > Math.min(a1 - a0, b1 - b0) * 0.5;
+  /** Boxes that touch each other in rows and columns: a table drawn with lines. `cells` are all closed places of the picture, `NEAR`: how far apart two that touch can be. */
+  const gridsOf = Isk.gridsOf = function (cells, NEAR = 12) {
+    const near = (a, b) => Math.abs(a - b) < NEAR, shared = (a0, a1, b0, b1) => Math.min(a1, b1) - Math.max(a0, b0) > Math.min(a1 - a0, b1 - b0) * 0.5;
     const touch = (a, b) => ((near(a.x1, b.x0) || near(b.x1, a.x0)) && shared(a.y0, a.y1, b.y0, b.y1)) || ((near(a.y1, b.y0) || near(b.y1, a.y0)) && shared(a.x0, a.x1, b.x0, b.x1));
     // Cells that ran together lie over others: then the drawn lines are no help.
     const size = (c) => Math.max(0, c.x1 - c.x0) * Math.max(0, c.y1 - c.y0), torn = cells.map((a) => cells.some((b) => a !== b && size({ x0: Math.max(a.x0, b.x0), y0: Math.max(a.y0, b.y0), x1: Math.min(a.x1, b.x1), y1: Math.min(a.y1, b.y1) }) > Math.min(size(a), size(b)) * 0.1));
@@ -60,7 +60,7 @@
       const at = ys.map((y) => xs.map((x) => boxes.filter((b) => b.x0 < x + NEAR && b.x1 > x + NEAR && b.y0 < y + NEAR && b.y1 > y + NEAR))), all = at.flat();
       return { x0: xs[0], y0: ys[0], x1: Math.max(...boxes.map((b) => b.x1)), y1: Math.max(...boxes.map((b) => b.y1)), boxes, rows: at.map((r) => r.map(([b], c) => (b ? { i: b.i, first: near(b.x0, xs[c]) } : null))), good: !g.some((i) => torn[i]) && xs.length > 1 && ys.length > 1 && all.every((b) => b.length < 2) && all.filter((b) => b.length).length > all.length * 0.8 };
     }).filter((g) => g.good).sort((a, b) => a.y0 - b.y0);
-  }
+  };
 
   /** A line that runs through several cells of a table becomes one line for each. */
   function byCell(l, boxes) {

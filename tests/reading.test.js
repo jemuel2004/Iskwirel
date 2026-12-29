@@ -5,7 +5,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { gunzipSync } = require('node:zlib');
-for (const part of ['logic', 'language', 'reading/subjects', 'reading/picture', 'reading/words', 'reading/sense', 'reading/timetable', 'reading/office', 'reading/pages', 'reading/scan', 'reading/reviewer']) require(`../js/${part}.js`);
+for (const part of ['logic', 'language', 'explain', 'reading/subjects', 'reading/picture', 'reading/words', 'reading/sense', 'reading/timetable', 'reading/office', 'reading/pages', 'reading/scan', 'reading/drawn', 'reading/reviewer']) require(`../js/${part}.js`);
 const Isk = globalThis.Isk;
 
 /* ------------------------------------------------------------------ */
@@ -813,6 +813,106 @@ test('texts under each other in columns are a table', () => {
   assert.deepEqual(brief(blocks), rows.map((r) => `row: ${r.join(' | ')}`));
 });
 
+test('a sentence that a page or a picture cuts is one sentence', () => {
+  const first = pdfPage([['Water', 60, 60, 22, true], ['The water of the sea is warmed by the sun, and a part of it rises into the air as vapor of the', 60, 100]]), second = pdfPage([['Philippine islands, where it cools and falls down again as rain in the months from June on.', 60, 60]]);
+  assert.deepEqual(brief(Isk.readPages([first, second]).blocks), ['head: Water', 'text: The water of the sea is warmed by the sun, and a part of it rises into the air as vapor of the Philippine islands, where it cools and falls down again as rain in the months from June on.']);
+});
+
+test('small raised signs: the number of a note goes, while powers, letters and charges stay', () => {
+  const wide = (t, size = 11) => t.length * size * 0.5, line = (y, ...parts) => { let x = 60; return parts.map(([t, up = 0, size = 11]) => { const at = [t, x, y - up, size]; x += wide(t, size) + (up ? 1 : 0); return at; }); };
+  const read = (title, lines, w, h) => brief(Isk.readPages([pdfPage([[title, 60, 60, 22, true], ...lines], w, h)]).blocks).slice(1).join(' ');
+  assert.equal(read('Security', line(150, ['Integrity means non-repudiation'], ['1', 4, 7], [' and authenticity.']), 960, 540), 'text: Integrity means non-repudiation and authenticity.', 'on a slide');
+  assert.equal(read('Processes', [['A process is a running program, and the operating system keeps a list of all of them in its memory.', 60, 86], ...line(130, ['The state of each process is kept there too'], ['1', 4, 7], ['.']), ['1 The state is also called the context.', 60, 740, 8]]),
+    'text: A process is a running program, and the operating system keeps a list of all of them in its memory. text: The state of each process is kept there too.', 'in a document, with its note');
+  assert.equal(read('Areas', line(100, ['The room is 25 cm'], ['2', 4, 7], [' large and has two doors.'])), 'text: The room is 25 cm2 large and has two doors.');
+  assert.equal(read('Energy', line(100, ['The energy is half of mass \u00d7 velocity'], ['2', 4, 7], [' of a thing that moves.'])), 'text: The energy is half of mass \u00d7 velocity2 of a thing that moves.');
+  assert.equal(read('Presidents', line(100, ['Manuel Quezon was the 2'], ['nd', 4, 7], [' president of the country and lived in Manila.'])), 'text: Manuel Quezon was the 2nd president of the country and lived in Manila.');
+  const at = 60 + wide('Some plants take in HCO');
+  assert.equal(read('Plants', [['Some plants take in HCO', 60, 100], ['3', at, 103, 7], ['\u2212', at, 95, 7], ['from the water around them.', at + 8, 100]]), 'text: Some plants take in HCO3\u2212 from the water around them.');
+});
+
+test('a word that a line cuts is whole again, and what stands on every page is left out', () => {
+  const [, own] = Isk.readPages([pdfPage([['Firewalls', 60, 60, 22, true], ['Rules are complex. A firewall looks at every packet that comes in, and it is a hard and com-', 60, 100],
+    ['plex task to write its rules. Many offices use a well-known firewall, and a high-', 60, 114], ['speed one costs more. A high-speed network needs one that is quick as well.', 60, 128]])]).blocks;
+  assert.equal(own.text, 'Rules are complex. A firewall looks at every packet that comes in, and it is a hard and complex task to write its rules. Many offices use a well-known firewall, and a high-speed one costs more. A high-speed network needs one that is quick as well.');
+  const page = (n, t) => pdfPage([['Science 10 \u2013 First Quarter', 200, 30, 9], [`Lesson ${n}`, 60, 80, 18, true], [t, 60, 120], [String(n), 300, 780, 9]]);
+  const all = brief(Isk.readPages([page(1, 'Magma is melted rock below the ground, and it is very hot.'), page(2, 'Lava is melted rock that has come out of a volcano.'), page(3, 'Ash is made of small pieces of rock that a volcano throws out.')]).blocks).join('\n');
+  assert.doesNotMatch(all, /Quarter|: \d$/m);
+  assert.equal(all.split('\n').length, 6);
+  // What a picture is called says nothing without the picture.
+  const heart = brief(Isk.readPages([pdfPage([['The heart', 60, 60, 22, true], ['The heart pumps the blood through the whole body, day and night, and it never takes a rest.', 60, 100], ['Figure 2. The four rooms of the heart', 60, 400, 9], ['It has four rooms, and valves between them keep the blood from flowing back to where it was.', 60, 440]])]).blocks).join(' ');
+  assert.doesNotMatch(heart, /Figure/);
+  assert.match(heart, /four rooms, and valves/);
+});
+
+test('text that is spread to both edges of a narrow column is read line by line', () => {
+  /** Every word stands alone, with the same gap between all words of a line. */
+  const spread = (lines, x, width) => lines.flatMap((t, i) => { const words = t.split(' '), gap = i === lines.length - 1 ? 3 : (width - words.join('').length * 5) / (words.length - 1); let at = x; return words.map((w) => { const one = [w, at, 100 + i * 13, 10]; at += w.length * 5 + gap; return one; }); });
+  const left = ['A process is a program that runs.', 'It has memory and open files,', 'and the system switches from', 'one of them to another so fast', 'that all seem to run at once.'], right = ['The scheduler chooses which one', 'runs next. It looks at how long', 'each of them has been waiting', 'and at how important it is', 'for the user of the computer.'];
+  for (const width of [150, 165, 190]) assert.deepEqual(brief(Isk.readPages([pdfPage([['Processes', 60, 60, 20, true], ...spread(left, 60, width), ...spread(right, 84 + width, width)])]).blocks), ['head: Processes', `text: ${left.join(' ')}`, `text: ${right.join(' ')}`], String(width));
+});
+
+test('a bold name that a line cuts is one name', () => {
+  const page = pdfPage([['Memory', 60, 60, 20, true]]), put = (y, ...parts) => { let x = 60; for (const [t, bold = false] of parts) { page.items.push({ text: t, x, y, w: t.length * 5, size: 10, turn: 0, bold, symbol: false }); x += t.length * 5; } };
+  put(100, ['Every process has memory of its own, and all that it can reach is called its '], ['address', true]);
+  put(113, ['space', true], [', which nobody else can use. The system keeps a list of them, the '], ['process list', true], ['.']);
+  assert.deepEqual(Isk.readPages([page]).blocks[1].marks, ['address space', 'process list']);
+});
+
+test('the paragraphs of a cell are entries, or one text', () => {
+  assert.equal(Isk.inEntries(['Branding', 'Packaging', 'Quality']), '\u2022 Branding \u2022 Packaging \u2022 Quality');
+  assert.equal(Isk.inEntries(['Price tactics', 'Price-setting', 'Allowances for', 'distributors']), '\u2022 Price tactics \u2022 Price-setting \u2022 Allowances for distributors');
+  assert.equal(Isk.inEntries(['source', 'address']), 'source address', 'a narrow column');
+  assert.equal(Isk.inEntries(['The goods or services that', 'a business offers.']), 'The goods or services that a business offers.');
+  assert.equal(Isk.inEntries(['It is the price that', 'buyers pay.', 'It can change.']), 'It is the price that buyers pay. It can change.');
+  assert.equal(Isk.inEntries(['\u2022 One', '\u2022 Two']), '\u2022 One \u2022 Two');
+});
+
+/* ------------------------------------------------------------------ */
+/* What is drawn on a page                                             */
+/* ------------------------------------------------------------------ */
+
+const OPS = { save: 1, restore: 2, transform: 3, constructPath: 4, stroke: 5, fill: 6, endPath: 7, moveTo: 8, lineTo: 9, curveTo: 10, closePath: 11, rectangle: 12, paintFormXObjectBegin: 13, paintFormXObjectEnd: 14, closeStroke: 15, fillStroke: 16, eoFillStroke: 17, closeFillStroke: 18, closeEOFillStroke: 19, eoFill: 20 };
+/** What PDF.js tells about lines [x0, y0, x1, y1] and round dots [x, y]. They are counted from the top here, and from the foot of the page there. */
+function drawing(lines, dots = []) {
+  const fnArray = [], argsArray = [], put = (fn, args = null) => { fnArray.push(fn); argsArray.push(args); };
+  for (const [x0, y0, x1, y1] of lines) { put(OPS.constructPath, [[OPS.moveTo, OPS.lineTo], [x0, 800 - y0, x1, 800 - y1]]); put(OPS.stroke); }
+  for (const [x, y0] of dots) { const y = 800 - y0, r = 2; put(OPS.constructPath, [[OPS.moveTo, ...Array(4).fill(OPS.curveTo)], [x + r, y, x + r, y + r, x, y + r, x, y + r, x - r, y + r, x - r, y, x - r, y, x - r, y - r, x, y - r, x, y - r, x + r, y - r, x + r, y, x + r, y]]); put(OPS.fill); }
+  return { fnArray, argsArray };
+}
+const withLines = (page, lines, dots) => Isk.withDrawn(OPS, drawing(lines, dots), [1, 0, 0, -1, 0, 800], page);
+/** The lines of a table, from the edges of its columns and rows. */
+const box = (xs, ys) => [...ys.map((y) => [xs[0], y, xs[xs.length - 1], y]), ...xs.map((x) => [x, ys[0], x, ys[ys.length - 1]])];
+
+test('a cell of a table with lines keeps all of its lines', () => {
+  const words = [['Firewall types', 60, 40, 18, true], ['Type', 66, 78, 11, true], ['Meaning', 186, 78, 11, true],
+    ['Stateful', 66, 112], ['remembers the connections that it let', 186, 98], ['through and drops packets that belong to', 186, 112], ['none of them', 186, 126],
+    ['Packet filter', 66, 150], ['looks at one packet after the other', 186, 150]];
+  const { blocks } = Isk.readPages([withLines(pdfPage(words), box([60, 180, 420], [64, 84, 134, 158]))]);
+  assert.deepEqual(brief(blocks), ['head: Firewall types', 'row: Type | Meaning', 'row: Stateful | remembers the connections that it let through and drops packets that belong to none of them', 'row: Packet filter | looks at one packet after the other']);
+  assert.ok(blocks.slice(1).every((b) => b.drawn));
+  // One piece of text that runs through several cells is cut where the line is.
+  const page = pdfPage([['Mode', 66, 78], ['Mean', 66, 98]]);
+  page.items.push({ text: 'Often   Seldom', x: 190, y: 78, w: 170, size: 11, turn: 0, bold: false, symbol: false }, { text: 'Sum     Count', x: 190, y: 98, w: 160, size: 11, turn: 0, bold: false, symbol: false });
+  assert.deepEqual(withLines(page, box([60, 180, 280, 380], [64, 84, 104])).items.map((i) => [i.text.trim(), i.cell]), [['Mode', 0], ['Mean', 3], ['Often', 1], ['Seldom', 2], ['Sum', 4], ['Count', 5]]);
+});
+
+test('a box beside the text is not mixed into it', () => {
+  const left = ['The revolution began in 1896, when the', 'secret society was found out by the', 'government. Its members tore their tax', 'papers as a sign that they were free,', 'and the first battles followed within', 'a week in the towns near Manila.'], side = [['Philippine Revolution', 8], ['Date', 7], ['1896 to 1898', 7], ['Place', 7], ['Philippines', 7]];
+  const page = pdfPage([['The Revolution', 60, 60, 22, true], ...left.map((t, i) => [t, 60, 100 + i * 14]), ...side.map(([t, size], i) => [t, 330, 104 + i * 14, size])]);
+  assert.deepEqual(brief(Isk.readPages([withLines(page, box([320, 520], [90, 180]))]).blocks), ['head: The Revolution', `text: ${left.join(' ')}`]);
+});
+
+test('a line under some words is no table, and a drawn dot is the dot of a list', () => {
+  const text = [['See our page for more about the water cycle and the', 60, 100], ['weather of the islands in the rainy season.', 60, 114]];
+  assert.deepEqual(brief(Isk.readPages([withLines(pdfPage(text), [[60, 102, 200, 102], [60, 116, 160, 116]])]).blocks), ['text: See our page for more about the water cycle and the weather of the islands in the rainy season.']);
+  const plant = [['Parts of a plant', 60, 50, 18, true], ['Roots take in water from the soil', 80, 90], ['Leaves make food out of light', 80, 106], ['The stem carries water up to the leaves', 80, 122]];
+  assert.deepEqual(brief(Isk.readPages([withLines(pdfPage(plant), [], [[70, 87], [70, 103], [70, 119]])]).blocks), ['head: Parts of a plant', 'item0: Roots take in water from the soil', 'item0: Leaves make food out of light', 'item0: The stem carries water up to the leaves']);
+  // Where nothing can be a table or a list, a page is not looked through.
+  assert.equal(Isk.mayHaveDrawn(pdfPage([['One line of a text that goes on', 60, 100], ['and on without any table in it.', 60, 114]]).items), false);
+  assert.equal(Isk.mayHaveDrawn(pdfPage([['Type', 60, 100], ['Meaning', 260, 100], ['LAN', 60, 120], ['one building', 260, 120]]).items), true);
+});
+
 /* ------------------------------------------------------------------ */
 /* Scans                                                               */
 /* ------------------------------------------------------------------ */
@@ -940,6 +1040,24 @@ test('the first page is a cover only if it teaches nothing', () => {
   assert.deepEqual(terms([head('Rocks', 1, 1), item('Igneous rock \u2013 a rock that forms from cooled magma', 0, 1)]), ['Igneous rock', 'Magma']);
 });
 
+test('notes that begin at once are no cover', () => {
+  const more = [head('Protection', 1, 2), text('An antivirus program finds and removes malware.', 2), head('Signs', 1, 2), text('A slow computer can be a sign of malware.', 2)], slide = { type: 'head', level: 1, text: 'Malware', page: 1, title: true };
+  const kept = (first, title = head('Malware')) => { const r = Isk.makeReviewer({ blocks: [title, ...first, ...more] }, 'x.pdf'); return [...r.cards.map((c) => `${c.term}: ${c.meaning}`), ...r.notes.split('\n')].filter((l) => l && !/slow computer|antivirus|^#/i.test(l)); };
+  for (const title of [head('Malware'), slide]) {
+    assert.deepEqual(kept([item('Virus: A program that copies itself into other files'), item('Worm: Spreads over a network by itself')], title), ['Virus: A program that copies itself into other files', 'Worm: Spreads over a network by itself']);
+    assert.deepEqual(kept([text('Virus - A program that copies itself into other files'), text('Worm - Spreads over a network by itself')], title), ['Virus: A program that copies itself into other files', 'Worm: Spreads over a network by itself']);
+    assert.deepEqual(kept([item('Virus'), item('Worm'), item('Trojan')], title), ['- Virus, Worm, Trojan']);
+    assert.equal(kept([item('1. Find the infected computer'), item('2. Take it off the network'), item('3. Remove the malware')], title).length, 3);
+    assert.equal(kept([text('A worm spreads over the network without any help')], title).length, 1);
+    assert.equal(kept([text('Malware harms computers.'), text('It spreads fast.')], title).length, 2);
+    // Who made it, for whom, the school, the date, and what the lecture is about in a few words.
+    assert.deepEqual(kept([text('Prepared by: Ms. Ana Cruz'), text('Information Assurance and Security 2'), text('First Semester, 2026-2027')], title), []);
+    assert.deepEqual(kept([text('Operating Systems: A short introduction to processes'), text('Juan Reyes')], title), []);
+    assert.deepEqual(kept([item('Bachelor of Science in Information Technology'), item('Second Semester')], title), []);
+    assert.deepEqual(kept([text('Lecture 4'), text('Based on slides by Jim Kurose and Keith Ross')], title), []);
+  }
+});
+
 test('objectives, quizzes, references and addresses do not become cards', () => {
   const { cards, notes } = Isk.makeReviewer({ blocks: [
     head('Photosynthesis', 1),
@@ -952,11 +1070,245 @@ test('objectives, quizzes, references and addresses do not become cards', () => 
   assert.ok(!/Reyes|Iron|Explain|555/.test(notes), notes);
 });
 
+/** The same row as it comes out of a table with lines. */
+const boxed = (cells, more = {}) => ({ ...row(cells), drawn: true, ...more });
+
+test('a table gives each row its meaning, and the other columns their names', () => {
+  // The column with the definitions comes first and needs no name.
+  assert.deepEqual(cardsOf([head('Philippine laws on data'), boxed(['Law', 'Year', 'Definition'], { bold: true }), boxed(['Republic Act 10173', '2012', 'Protects the personal data of people']), boxed(['Republic Act 8792', '2000', 'Makes electronic documents valid in court'])]),
+    { 'Republic Act 10173': 'Protects the personal data of people. Year: 2012', 'Republic Act 8792': 'Makes electronic documents valid in court. Year: 2000' });
+  // Entries of a cell are a list of their own.
+  assert.deepEqual(cardsOf([head('Marketing mix'), boxed(['Category', 'Definition', 'Typical marketing decisions'], { bold: true }), boxed(['Product', 'An item that satisfies the needs of a consumer', '\u2022 Branding \u2022 Packaging \u2022 Services']), boxed(['Price', 'The amount that a customer pays', '\u2022 Price strategy \u2022 Discounts'])]),
+    { Product: 'An item that satisfies the needs of a consumer', 'Product (typical marketing decisions)': 'Branding; Packaging; Services', Price: 'The amount that a customer pays', 'Price (typical marketing decisions)': 'Price strategy; Discounts' });
+  // A comparison keeps all columns, and numbered stages their names.
+  assert.deepEqual(cardsOf([head('Networks'), boxed(['Kind', 'Area', 'Speed'], { bold: true }), boxed(['LAN', 'one building', 'high']), boxed(['WAN', 'many countries', 'low'])]), { LAN: 'Area: one building. Speed: high', WAN: 'Area: many countries. Speed: low' });
+  assert.deepEqual(cardsOf([head('Mitosis'), boxed(['Stage', 'What happens'], { bold: true }), boxed(['1. Prophase', 'The chromosomes become visible']), boxed(['2. Metaphase', 'The chromosomes line up in the middle'])]), { Prophase: 'The chromosomes become visible', Metaphase: 'The chromosomes line up in the middle' });
+});
+
+test('a table that goes on over the page, and a row that is only the name of a group', () => {
+  assert.deepEqual(cardsOf([head('OSI layers'), boxed(['Layer', 'What it does'], { bold: true }), boxed(['Physical layer', 'Sends bits over the']), boxed(['', 'cable of a network'], { page: 2 }), boxed(['Layer', 'What it does'], { bold: true, page: 2 }), boxed(['Data link layer', 'Moves frames between two neighbors'], { page: 2 })]),
+    { 'Physical layer': 'Sends bits over the cable of a network', 'Data link layer': 'Moves frames between two neighbors' });
+  const { cards, notes } = Isk.makeReviewer({ blocks: [head('Attacks'), boxed(['Attack', 'Meaning'], { bold: true }), boxed(['Passive attacks', ''], { whole: true }), boxed(['Sniffing', 'Reading data on its way']), boxed(['Active attacks', ''], { whole: true }), boxed(['Spoofing', 'Pretending to be somebody else'])] }, 'x.pdf');
+  assert.deepEqual(cards.map((c) => c.term), ['Sniffing', 'Spoofing']);
+  assert.match(notes, /Passive attacks[\s\S]*Active attacks/);
+});
+
+test('the boxes at the top of a lesson log teach nothing', () => {
+  for (const colon of ['', ':']) {
+    const { cards, notes } = Isk.makeReviewer({ blocks: [head('Lesson log'), boxed([`School${colon}`, 'San Isidro High School', `Grade Level${colon}`, '11']), boxed([`Teacher${colon}`, 'Ana Reyes', `Learning Area${colon}`, 'Biology']), head('Cells', 2), text('Osmosis is the movement of water through a membrane.')] }, 'x.pdf');
+    assert.deepEqual(cards.map((c) => c.term), ['Osmosis']);
+    assert.doesNotMatch(notes, /Reyes|Isidro/);
+  }
+  const { cards, notes } = Isk.makeReviewer({ blocks: [head('Course outline of the class'), boxed(['Program:', 'Bachelor of Science in Information Technology']), boxed(['Institution:', 'San Isidro University']), text('Department: College of Computer Studies'), head('Programs', 2), text('Program: a set of instructions that a computer follows.')] }, 'x.pdf');
+  assert.deepEqual(cards.map((c) => [c.term, c.meaning]), [['Program', 'A set of instructions that a computer follows']], 'the word itself can still be a term');
+  assert.doesNotMatch(notes, /Isidro|Bachelor|Studies/);
+});
+
+test('text beside a picture is no table', () => {
+  const rows = [['time the actions exactly, to produce a convincing', 'Follow through and overlapping action: the'], ['movement. The hair of a character goes on moving', 'loose parts of a body keep moving after the'], ['when the character has stopped, and this makes it', 'character has stopped.'], ['look alive. Animators draw this part last.', '']];
+  const { cards, notes } = Isk.makeReviewer({ blocks: [head('Principles of animation'), ...rows.map((r) => row(r))] }, 'x.pdf');
+  assert.deepEqual(cards, []);
+  assert.match(notes, /The hair of a character goes on moving when the character has stopped, and this makes it look alive\./);
+  assert.match(notes, /the loose parts of a body keep moving after the character has stopped\./);
+});
+
+test('semicolons between two remarks, or between two things', () => {
+  assert.deepEqual(cardsOf([head('Photosystems'), item('Chlorophyll \u2013 the green pigment of plants; Takes in red and blue light')]), { Chlorophyll: 'The green pigment of plants. Takes in red and blue light' });
+  assert.deepEqual(cardsOf([head('Kinds of memory'), text('RAM: Holds the data that is used now; ROM: Holds the program that starts the computer')]), { RAM: 'Holds the data that is used now', ROM: 'Holds the program that starts the computer' });
+});
+
+test('of two explanations the fuller one counts', () => {
+  assert.deepEqual(cardsOf([head('Transport in cells'), item('Osmosis \u2013 movement of water'), text('Osmosis is the movement of water through a membrane from where there is little salt to where there is more.')]), { Osmosis: 'The movement of water through a membrane from where there is little salt to where there is more' });
+});
+
+test('marks that point to sources go, and the numbers of an array stay', () => {
+  const cited = Isk.makeReviewer({ blocks: [head('Firewalls'), text('A firewall is a network security system that monitors traffic.[1][2] It sits between a trusted network and the internet.[3]'), text('Firewalls are either network-based or host-based.[4]')] }, 'x.pdf');
+  assert.doesNotMatch(JSON.stringify([cited.cards, cited.notes]), /\[\d/);
+  const code = Isk.makeReviewer({ blocks: [head('Arrays'), text('An array is a row of values that share one name.'), text('The statement scores[0] = 90; puts a value into the first place, and scores[4] is the last of five places.'), text('A loop prints scores[1], scores[2] and scores[3] one after the other.')] }, 'x.pdf');
+  for (const part of ['scores[0] = 90', 'scores[4]', 'scores[1], scores[2] and scores[3]']) assert.ok(code.notes.includes(part), code.notes);
+});
+
+/** The notes and the cards, "topic > term | meaning", that a file gives. */
+const made = (blocks) => { const r = Isk.makeReviewer({ blocks }, 'x.pdf'); return { cards: r.cards.map((c) => `${c.topic} > ${c.term} | ${c.meaning}`), notes: r.notes.trim() }; };
+
+test('the parts of a topic stay under it, each with its depth', () => {
+  const title = (t, page) => ({ ...head(t, 1, page), title: true });
+  const { notes } = made([title('Rigging', 1), title('Parts of a rig', 2), text('A rig has a skeleton and controls that move it from pose to pose.', 2), head('Bones', 2, 2), text('Bones move the points around them, each of them with its own weight.', 2),
+    head('Controls', 2, 2), text('Controls are handles that the animator pulls to move many bones at once.', 2), title('Skinning', 3), text('Skinning ties the surface of a model to its bones, so that both move together.', 3)]);
+  assert.deepEqual(notes.split('\n').filter((l) => l.startsWith('#')), ['# Parts of a rig', '## Bones', '## Controls', '# Skinning'], 'the name of the whole file counts for nothing');
+  // What stands below a line belongs to it, and the next line does not.
+  assert.equal(made([head('Threats'), item('What an attacker wants:'), item('Money', 1), item('Data of other people', 1), item('Firewalls stop some of them.')]).notes, '# Threats\nWhat an attacker wants: money and data of other people. Firewalls stop some of them.');
+  const attack = made([head('Attacks'), item('Code-injection attack: an attack in which a program runs what a user typed'), item('The attacker hides a command in a form', 1), item('It works where input is not checked', 1), item('Firewalls do not see it')]);
+  assert.deepEqual(attack.cards, ['Attacks > Code-injection attack | An attack in which a program runs what a user typed']);
+  assert.equal(attack.notes, '# Attacks\nCode-injection attack:\n  - The attacker hides a command in a form\n  - It works where input is not checked\nFirewalls do not see it.');
+});
+
+test('steps of a work and whole statements are no terms', () => {
+  const steps = made([head('From model to motion'), item('Prepare the model'), item('Apply the scale', 1), item('Create an armature'), item('Add the bones one by one', 1), item('Test the deformations'), item('Move every bone once', 1)]);
+  assert.deepEqual(steps.cards, []);
+  assert.deepEqual(['Prepare', 'Create', 'Test'].map((w) => steps.notes.indexOf(w)).sort((a, b) => a - b), ['Prepare', 'Create', 'Test'].map((w) => steps.notes.indexOf(w)), 'in their order');
+  const zombies = made([head('Threats'), item('Zombie systems start many attacks'), item('They hide the attacker', 1), item('They send spam', 1), item('Firewalls stop some of them')]);
+  assert.deepEqual(zombies.cards, []);
+  assert.match(zombies.notes, /Zombie systems start many attacks/);
+});
+
+test('talk, tasks, dates to hand something in and lists of sources teach nothing', () => {
+  const { cards, notes } = made([head('Animation'), text('Zoom!'), text('Deadline: October 27, 12 PM'), text('Homework: read page 5'), text('LG.2.2. Explain why animation is important'), text('Animation is the process of creating movement.'), text('Aside: nobody knows why.'),
+    head('References', 2), text('Cruz, B. (2012). Drawing for everybody.')]);
+  assert.deepEqual(cards, ['Animation > Animation | The process of creating movement']);
+  assert.doesNotMatch(notes, /Zoom|Deadline|Homework|LG\.2|Cruz/);
+  // The page that says what will come is left out, but a short name that it explains is used later.
+  const short = made([head('Middleware'), head('In this presentation', 2), item('Enterprise Application Integration (EAI)'), item('What we did'), head('Integration', 2), text('With EAI the programs of a company share what they know, and nobody types the same data twice.')]);
+  assert.deepEqual(short.cards, ['Integration > EAI | Enterprise Application Integration']);
+  assert.doesNotMatch(short.notes, /presentation|What we did/);
+  assert.deepEqual(made([head('The heart'), text('Figure 3 shows the four rooms of the heart.'), text('It never takes a rest.')]).cards, [], 'what is said about a picture is no meaning');
+});
+
+test('what stands right under a heading can be its meaning', () => {
+  const under = (title, ...lines) => made([head('Security', 1, 1), head(title, 2, 2), ...lines.map((t) => text(t, 2)), head('Backups', 2, 3), text('A backup is a second copy of the data.', 3)]).cards.slice(0, -1);
+  assert.deepEqual(under('Containment', 'It is the step in which the infected computers are cut off from the others.'), ['Containment > Containment | The step in which the infected computers are cut off from the others']);
+  assert.deepEqual(under('What is a firewall?', 'A wall between a network and the internet that lets only good traffic pass.'), ['What is a firewall? > Firewall | A wall between a network and the internet that lets only good traffic pass']);
+  for (const other of ['It is a good idea to test it once a month.', 'This is the reason why nobody trusts it.', 'This is a picture of the first one in the country.', 'It is a program that I wrote for my class.', 'It is important for every company.']) assert.deepEqual(under('Containment', other), [], other);
+  assert.deepEqual(made([head('Security'), item('Information Security:'), text('The protection of information from people who should not see it.')]).cards, ['Security > Information Security | The protection of information from people who should not see it']);
+  assert.deepEqual(made([head('Classes'), text('Loose coupling means that a change to one part does not change another part.')]).cards, ['Classes > Loose coupling | A change to one part does not change another part']);
+});
+
+test('what tells something stays, also beside a foreword, a question to the student or the mark of a source', () => {
+  const process = 'A process is a running program with its memory and its open files.';
+  assert.equal(made([head('Processes'), text(`In this chapter, we discuss one of the most important ideas of an operating system, the process. ${process}`)]).notes, `# Processes\n${process}`);
+  const backup = made([head('Backups'), text('A backup is a second copy of all files. What would you do without one?'), text('Maria works in a small office. What should you tell her?')]);
+  assert.deepEqual([backup.cards, backup.notes], [['Backups > Backup | A second copy of all files'], '# Backups\nA backup is a second copy of all files.']);
+  assert.equal(made([head('Motion'), text('Slow moves look heavy to everybody who sees them [L+75]. Fast moves look light. The list holds scores[1] and scores[2] of two students.')]).notes, '# Motion\nSlow moves look heavy to everybody who sees them. Fast moves look light. The list holds scores[1] and scores[2] of two students.');
+  assert.equal(made([head('Networks'), text('Small networks, e. g. at home, need one router. A router doesn \u2019 t store files.')]).notes, '# Networks\nSmall networks, e.g. at home, need one router. A router doesn\u2019t store files.');
+});
+
+test('a name may look like the start of a sentence, and a pair of names is no term with its meaning', () => {
+  const loops = made([head('Loops'), item('For loop: repeats a block of code a number of times'), item('If statement: runs a block of code only when a condition is true'), item('For example: a counter'), item('If needed: add a break')]);
+  assert.deepEqual(loops.cards, ['Loops > For loop | Repeats a block of code a number of times', 'Loops > If statement | Runs a block of code only when a condition is true']);
+  const wars = made([head('Wars'), text('The Philippine\u2013American War began in February of 1899. The Manila\u2013Acapulco trade lasted for 250 years.'), item('August 26, 1896 \u2013 December 14, 1897: the first phase of the revolution')]);
+  assert.deepEqual(wars.cards, ['Wars > 1899 | The Philippine\u2013American War began in February of 1899']);
+  assert.match(wars.notes, /- August 26, 1896 \u2013 December 14, 1897: the first phase/);
+  // Of two meanings the better one counts, and the term goes to the topic that explains it.
+  assert.deepEqual(made([head('Overview'), item('Firewall: a filter'), item('Router: a device that sends data on'), head('Firewalls', 1, 2), text('A firewall is a device that filters the traffic between two networks by a set of rules.', 2)]).cards, ['Overview > Router | A device that sends data on', 'Firewalls > Firewall | A device that filters the traffic between two networks by a set of rules']);
+});
+
+test('a long lesson gets shorter everywhere and keeps its last topics', () => {
+  const words = 'cable router packet signal office server window folder number letter school market garden bridge engine'.split(' '), blocks = [], of = (n) => words[n % 15];
+  for (let t = 0; t < 15; t++) {
+    blocks.push(head(`Topic ${of(t)}`, 1, t + 1));
+    for (let c = 0; c < 14; c++) blocks.push(item(`${of(t + c)} ${of(t * 3 + c * 7)} ${t}-${c}: a thing that belongs to the ${of(c * 4 + t)} and helps the people who work with it`, 0, t + 1));
+    for (let p = 0; p < 6; p++) blocks.push(text(Array.from({ length: 7 }, (_, n) => `The ${of(t + p + n)} of part ${t * 100 + p * 10 + n} moves every ${of(t * p + n * 5)} to the next ${of(p + n * 3)}, and it takes some time.`).join(' '), t + 1));
+  }
+  const { cards, notes } = made(blocks), parts = notes.split(/^# /m).slice(1), terms = words.map((w) => cards.filter((c) => c.startsWith(`Topic ${w} >`)).length);
+  assert.ok(notes.length < 24500 && cards.length === 160, `${notes.length} letters, ${cards.length} terms`);
+  assert.deepEqual(parts.map((p) => p.split('\n')[0]), words.map((w) => `Topic ${w}`));
+  assert.ok(Math.min(...terms) >= 10 && Math.min(...parts.map((p) => p.length)) > 300, JSON.stringify(terms));
+});
+
+test('a shortened lesson keeps the steps of a process together', () => {
+  const filler = (n) => `The ${['leaf', 'root', 'stem', 'seed', 'petal', 'bark', 'twig', 'bud'][n % 8]} of a plant number ${n} is a part that has its own place, its own color and its own work in the garden of the school.`;
+  const stages = ['Photosynthesis occurs in two stages.', 'In the first stage, the light reactions capture the energy of light and use it to make ATP.', 'During the second stage, the light-independent reactions use ATP to build sugar.'];
+  const blocks = [head('Plants')];
+  for (let p = 0; p < 40; p++) blocks.push(text([...Array.from({ length: 3 }, (_, n) => filler(p * 7 + n)), ...(p === 20 ? stages : []), ...Array.from({ length: 4 }, (_, n) => filler(p * 7 + n + 3))].join(' '), p + 1));
+  const { notes } = made(blocks);
+  assert.ok(notes.length < blocks.reduce((n, b) => n + b.text.length, 0) * 0.8, 'it is shortened');
+  const kept = stages.filter((s) => notes.includes(s)).length;
+  assert.ok(kept === 3 || kept === 0, `${kept} of 3 sentences about the two stages`);
+});
+
+test('a sentence that goes on behind a picture gets its end, and one that has lost it is left out', () => {
+  assert.equal(made([head('War'), text('After Manila fell, the remaining colonial officials of the governor moved to Iloilo in the'), text('Visayas.'), text('The war was over in 1898.')]).notes, '# War\nAfter Manila fell, the remaining colonial officials of the governor moved to Iloilo in the Visayas.\nThe war was over in 1898.');
+  assert.match(made([head('War'), text('The general swore allegiance to the United States on April 1, and was free on July 4,'), text('1902. The war was over.')]).notes, /on July 4, 1902\. The war was over\./);
+  assert.match(made([head('Plants'), text('Many plants of the old forests on the islands of the south can be seen as the first form of'), text('Map of the forests and rivers on the islands of the south, 1898'), text('grass that people planted in their fields.')]).notes, /the first form of grass that people planted/);
+  assert.equal(made([head('War'), text('The war was over in 1898.'), text('After Manila fell, the remaining colonial officials of the governor moved to Iloilo in the')]).notes, '# War\nThe war was over in 1898.');
+  assert.match(made([head('Packages'), text('A package holds the files of a program.'), text('Find the package a file belongs to')]).notes, /a file belongs to/);
+  // The end was a picture of an equation.
+  assert.equal(made([head('Plants'), text('Some microbes use sunlight to live. The equation for this reaction is:'), text('Other microbes live in the dark.')]).notes, '# Plants\nSome microbes use sunlight to live.\nOther microbes live in the dark.');
+});
+
+test('headings such as "Advantages" that come back belong to their topics', () => {
+  const plus = { bus: ['Easy to install', 'Cheap to build'], star: ['Easy to manage from one place', 'Fast for every computer'] }, bus = 'A bus topology is a network where all computers share one cable.', star = 'A star topology is a network where every computer is connected to a central hub.';
+  const sides = ['Bus Topology (advantages) | Easy to install; Cheap to build', 'Star Topology (advantages) | Easy to manage from one place; Fast for every computer'], slide = (t, page) => ({ type: 'head', level: 1, text: t, page, title: true });
+  const layouts = {
+    headings: [head('Network Topologies'), head('Bus Topology', 2), text(bus), head('Advantages', 3), ...plus.bus.map((s) => item(s)), head('Star Topology', 2), text(star), head('Advantages', 3), ...plus.star.map((s) => item(s))],
+    slides: [slide('Bus Topology', 1), text(bus, 1), slide('Advantages', 2), ...plus.bus.map((s) => item(s, 0, 2)), slide('Star Topology', 3), text(star, 3), slide('Advantages', 4), ...plus.star.map((s) => item(s, 0, 4))],
+    points: [head('Bus Topology'), item(bus), item('Advantages'), ...plus.bus.map((s) => item(s, 1)), head('Star Topology'), item(star), item('Advantages'), ...plus.star.map((s) => item(s, 1))],
+    colons: [head('Bus Topology'), text(bus), text('Advantages:'), ...plus.bus.map((s) => item(s)), head('Star Topology'), text(star), text('Advantages:'), ...plus.star.map((s) => item(s))],
+  };
+  for (const [name, blocks] of Object.entries(layouts)) assert.deepEqual(made(blocks).cards.filter((c) => /dvantages/.test(c)).map((c) => c.split(' > ')[1]), sides, name);
+  // One that comes only once belongs to the heading over it, and one beside it is a topic of its own.
+  assert.ok(made([head('Cloud Computing'), text('Cloud computing is the delivery of computing services over the internet.'), head('Advantages', 2), item('Easy to scale'), item('Pay only for what is used')]).cards.includes('Cloud Computing > Cloud Computing (advantages) | Easy to scale; Pay only for what is used'));
+  assert.ok(made([slide('Computer Animation', 1), item('Pictures that move are made with a computer', 0, 1), slide('Applications', 2), item('Films and games', 0, 2), item('Training of pilots', 0, 2)]).cards.includes('Applications > Applications | Films and games; Training of pilots'));
+  assert.ok(made([slide('Skinning', 1), item('Skinning moves the surface of a character with its bones', 0, 1), item('Skinning needs a weight for every point', 0, 1), slide('Basic Idea', 2), item('Every point follows the bones that are close to it', 0, 2), item('Skinning mixes the movement of these bones', 0, 2), slide('Rigging', 3), item('Rigging gives a character its bones', 0, 3)]).cards.some((c) => c.startsWith('Skinning > Skinning (idea) | Every point follows')));
+  // "Strengths" and its sisters are things themselves in a SWOT analysis.
+  const swot = made([head('SWOT Analysis'), text('SWOT analysis is a tool that helps a company plan.'), head('Strengths', 2), text('Strengths are what a company does better than others.'), head('Weaknesses', 2), text('Weaknesses are what a company has to improve.')]).cards.map((c) => c.split(' > ')[1].split(' | ')[0]);
+  assert.deepEqual(swot, ['SWOT analysis', 'Strengths', 'Weaknesses']);
+  // A long one is a part of the lesson and gets its whole name.
+  const long = Array.from({ length: 4 }, (_, i) => text(`In the ${i + 2}0th year of the network age, engineers built the filter number ${i + 1} for their company, because the older filters did not see what stood inside the packets, and many attackers used that weakness again and again to reach the servers.`));
+  const { cards, notes } = made([head('Firewall', 2), text('A firewall is a system that filters the traffic of a network.'), head('History', 3), ...long, head('Router', 2), text('A router is a device that sends data between networks.'), head('History', 3), text('The first routers were built by students.')]);
+  assert.match(notes, /^# Firewall\n[^#]+\n## History of Firewall\nIn the 20th year/);
+  assert.ok(cards.includes('Router > Router (history) | The first routers were built by students'));
+});
+
+test('what a file says about a term once more stays in the notes', () => {
+  const twice = made([head('Mobile Networks'), item('4G: A network that shares one key between the phone and the network'), item('LTE: Another name for 4G'), head('Security of Networks', 1, 2), item('4G: The encryption ends at the base station', 0, 2), item('5G: The encryption can go on to the server', 0, 2)]);
+  assert.ok(twice.cards.includes('Mobile Networks > 4G | A network that shares one key between the phone and the network'));
+  assert.equal(twice.notes, '# Security of Networks\n4G: The encryption ends at the base station.');
+  // The same with fewer words is said already.
+  assert.equal(made([head('Malware'), item('Virus: A program that copies itself into other files'), head('Review', 1, 2), item('Virus: A program that copies itself into files', 0, 2)]).notes, '');
+  // Points under a term that is explained already, and a list under a name that is taken: only what is new.
+  assert.match(made([head('Trojan'), item('Trojan horse: A program that looks useful but harms the computer'), head('Kinds of Malware', 1, 2), item('Trojan horse', 0, 2), item('Uses a trick to get into the computer', 1, 2), item('Often comes with a free game', 1, 2), item('Worm', 0, 2), item('Spreads over the network by itself', 1, 2)]).notes, /Trojan horse:\n  - Uses a trick to get into the computer\n  - Often comes with a free game/);
+  assert.match(made([head('Marketing'), item('Goals of marketing: more customers; more sales'), item('A market is a place where people buy and sell goods.'), head('Goals of Marketing', 1, 2), item('More customers', 0, 2), item('Trust in the brand', 0, 2), item('Lower costs', 0, 2)]).notes, /# Goals of Marketing\n- Trust in the brand\n- Lower costs$/);
+});
+
+test('what a formula has torn apart is no term', () => {
+  const links = made([head('Links'), text('Many programs need many links between them.'), text('Thus, for ten programs to be linked to each other'), text('point-to-point, = 45 point-to-point links are needed, and the number grows fast.')]);
+  assert.deepEqual(links.cards, []);
+  assert.doesNotMatch(links.notes, /45/);
+  assert.deepEqual(made([head('Motion'), text('Force = mass times acceleration')]).cards, ['Motion > Force | Mass times acceleration']);
+});
+
+test('the words under a picture are left out', () => {
+  const { notes } = made([head('Photosynthesis'), text('Schematic of photosynthesis in plants. The sugar is stored in the plant.'), text('Plants make sugar from water, air and light in their leaves.'), text('Composite image showing the global distribution of photosynthesis. Dark red and blue-green indicate regions of high activity.'), text('The image of a leaf is larger under a microscope than it is in your hand.'), text('Map of the plants of the Philippines at the end of the 19th century.')]);
+  assert.equal(notes, '# Photosynthesis\nThe sugar is stored in the plant.\nPlants make sugar from water, air and light in their leaves.\nThe image of a leaf is larger under a microscope than it is in your hand.');
+  // Who is who in a photograph, also where it stands in the middle of a sentence.
+  assert.equal(made([head('War'), text('The French Revolution of 1789 and the ideas that came from it challenged monarchical'), text('Writers in Madrid, c. 1890; standing clockwise from left: Jose Cruz, Ana Reyes, a writer from Malabon, and Dr. Santos.'), text('rule in many countries of Europe.')]).notes, '# War\nThe French Revolution of 1789 and the ideas that came from it challenged monarchical rule in many countries of Europe.');
+  assert.doesNotMatch(made([head('War'), text('Priests Mariano Gomez, Jacinto Zamora, and Jose Burgos (left to right), remembered as Gomburza.'), text('The three priests were executed in 1872.')]).notes, /left to right/);
+  // A line on a slide that says what to put into an advertisement is no such text.
+  assert.match(made([head('Parts of an advertisement'), item('Picture of the product'), item('Slogan'), item('Price')]).notes, /Picture of the product/);
+});
+
+test('short forms and years do not end a sentence', () => {
+  const { notes } = made([head('History'), text('Capt. John Reyes met Lt. Cruz in Sta. Cruz on Dec. 8, 1941. He was born c. 1890 in Brgy. San Jose. The war began on that day.')]);
+  assert.equal(notes, '# History\nCapt. John Reyes met Lt. Cruz in Sta. Cruz on Dec. 8, 1941. He was born c. 1890 in Brgy. San Jose. The war began on that day.');
+  assert.deepEqual([...Isk.inSentences('Capt. John Reyes met Lt. Cruz on Dec. 8, 1941. He was born c. 1890 in Sto. Tomas. The answer is b. The war began.')], ['Capt. John Reyes met Lt. Cruz on Dec. 8, 1941.', 'He was born c. 1890 in Sto. Tomas.', 'The answer is b.', 'The war began.']);
+});
+
+test('a word before a name that is no part of it', () => {
+  assert.deepEqual(made([head('War'), text('Young Gregorio del Pilar fought at the pass of Tirad with sixty men.')]).cards.map((c) => c.split(' > ').pop().split(' | ')[0]), ['Gregorio del Pilar']);
+});
+
+test('names keep the form in which the lesson writes them', () => {
+  assert.equal(made([head('MANY CPUS IN ONE COMPUTER'), text('A computer with two CPUs works on two programs at once, and the CPUs share one memory.')]).notes.split('\n')[0], '# Many CPUs in One Computer');
+  const json = made([head('WELL-KNOWN FORMATS'), text('JSON-API is a specification for how a client asks a server for data.'), head('JSON-API', 2), text('A client sends a request, and the server answers with a document.')]);
+  assert.deepEqual(json.cards, ['Well-Known Formats > JSON-API | A specification for how a client asks a server for data']);
+  assert.match(json.notes, /^# Well-Known Formats\n[\s\S]*\n## JSON-API\n/);
+  assert.deepEqual(made([head('Scheduling'), item('CPU\u2013I/O Burst Cycle \u2013 Process execution consists of a cycle of CPU execution and I/O wait')]).cards, ['Scheduling > CPU\u2013I/O Burst Cycle | Process execution consists of a cycle of CPU execution and I/O wait']);
+  assert.equal(made([head('Firewalls'), text('Firewall policies are typically configured by the administrator of the network.')]).notes, '# Firewalls\nFirewall policies are typically configured by the administrator of the network.', 'without "typically" it would say too much');
+});
+
 test('what a reviewer is called', () => {
   const name = (blocks, file) => Isk.makeReviewer({ blocks }, file).title, fact = text('Magma is melted rock below the ground.', 4);
   assert.equal(name([head('Earth Science'), head('Module 2:', 2), head('Rocks and Minerals', 2), fact], 'els_q1.pdf'), 'Module 2: Rocks and Minerals');
   assert.equal(name([head('Rocks'), text('Lesson 4 | General Science'), fact], 'x.pdf'), 'Rocks');
   assert.equal(name([fact], 'Earth_Science-Week3 (1).pdf'), 'Earth Science-Week3');
+  // A part without its name, a code, and covers that say it without a heading. The year and the teacher are no part of it.
+  assert.equal(name([head('Lecture: (3)'), head('Rocks and Minerals of Luzon Subject: Earth Science', 3), fact], 'x.pdf'), 'Lecture 3: Rocks and Minerals of Luzon');
+  assert.equal(name([head('ES101'), text('Earth Science'), fact], 'x.pdf'), 'ES101: Earth Science');
+  assert.equal(name([head('ES101'), text('Fall 2026'), fact], 'x.pdf'), 'ES101');
+  assert.equal(name([text('Chapter 8'), text('Volcanoes'), fact], 'x.pdf'), 'Chapter 8: Volcanoes');
+  assert.equal(name([row(['Course Title:', 'Earth Science']), row(['Course Code:', 'ES101']), head('Table of Contents', 1, 2), fact], 'x.pdf'), 'Earth Science');
+  assert.equal(name([head('The Working Class: A History'), fact], 'x.pdf'), 'The Working Class: A History');
 });
 
 test('a file finds its subject by name or by code', () => {

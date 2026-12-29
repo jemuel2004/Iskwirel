@@ -274,6 +274,13 @@
     };
   }
 
+  /** The same with the tables and the dots that are drawn on the page (js/reading/drawn.js). `left`: how many milliseconds there are for all pages. */
+  async function withDrawn({ lib }, page, words, left) {
+    if (left.ms <= 0 || !Isk.mayHaveDrawn(words.items)) return words;
+    const begun = performance.now();
+    try { return Isk.withDrawn(lib.OPS, await page.getOperatorList(), page.getViewport({ scale: 1 }).transform, words); } catch { return words; } finally { left.ms -= performance.now() - begun; }
+  }
+
   async function drawPage(page) {
     const { width: w, height: h } = page.getViewport({ scale: 1 }), scale = Math.min(5, Math.sqrt(PIXELS / (w * h))), out = canvasOf(w * scale, h * scale);
     // "print": it does not wait for the screen, so it goes on when another tab is in front.
@@ -358,9 +365,9 @@
   async function fromPdf(file, job) {
     const pdf = await openPdf(await bytesOf(file), job);
     try {
-      const { doc } = pdf, total = Math.min(doc.numPages, MOST_PAGES), pages = [], bare = [];
+      const { doc } = pdf, total = Math.min(doc.numPages, MOST_PAGES), pages = [], bare = [], left = { ms: 12000 };
       for (let n = 1; n <= total; n++) {
-        const page = await doc.getPage(n), words = await wordsOf(pdf, page);
+        const page = await doc.getPage(n), words = await withDrawn(pdf, page, await wordsOf(pdf, page), left);
         pages.push(words);
         if (!legible(words.items)) bare.push(n);
         page.cleanup();

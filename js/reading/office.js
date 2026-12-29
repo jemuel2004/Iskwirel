@@ -149,7 +149,7 @@
   /** Tables, and the drawn lists of SmartArt. */
   function graphic(node, to, open) {
     const at = { ...place(kid(node, 'xfrm')), title: false }, words = (p) => tidy(slideRuns(p).map((r) => r.text).join(''));
-    const tables = all(node, 'tbl').map((t) => ({ ...at, blocks: rowsOf(kids(t, 'tr').map((tr) => kids(tr, 'tc').filter((tc) => attr(tc, 'hMerge') !== '1' && attr(tc, 'vMerge') !== '1').map((tc) => tidy(kids(kid(tc, 'txBody'), 'p').map(words).join(' '))))) }));
+    const tables = all(node, 'tbl').map((t) => ({ ...at, blocks: rowsOf(kids(t, 'tr').map((tr) => kids(tr, 'tc').filter((tc) => attr(tc, 'hMerge') !== '1' && attr(tc, 'vMerge') !== '1').map((tc) => Isk.inEntries(kids(kid(tc, 'txBody'), 'p').map(words))))) }));
     const data = to[linked(all(node, 'relIds')[0], 'dm')];
     if (!data) return tables;
     // SmartArt keeps its texts as points, and who belongs to whom as connections.
@@ -324,7 +324,7 @@
       : /^(hyperlink|smartTag|ins|sdt|sdtContent|fldSimple)$/.test(k.name || '') ? runs(k) : []));
     const read = (node) => {
       for (const k of node.kids) {
-        if (k.name === 'tbl') { blocks.push(...rowsOf(kids(k, 'tr').map((tr) => kids(tr, 'tc').map((tc) => tidy(all(tc, 'p').map((p) => runs(p).map((r) => r.text).join('')).join(' ')))))); continue; }
+        if (k.name === 'tbl') { blocks.push(...rowsOf(kids(k, 'tr').map((tr) => kids(tr, 'tc').map((tc) => Isk.inEntries(all(tc, 'p').map((p) => runs(p).map((r) => r.text).join(''))))))); continue; }
         if (k.name === 'sdt' || k.name === 'sdtContent') { read(k); continue; }
         if (k.name !== 'p') continue;
         const props = kid(k, 'pPr'), style = styles.get(attr(kid(props, 'pStyle'), 'val')) || {}, num = kid(props, 'numPr') || (style.list ? {} : null);

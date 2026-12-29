@@ -24,7 +24,7 @@ The browser inside Messenger or Facebook is one of those separate places, and it
 
 **Your schedule.** Go to **Schedule** and choose **Upload schedule**. Pick a screenshot, a photo or a PDF, or several of them at once. Iskwirrel reads the subjects, days, times, rooms and teachers, and throws each class into its place in your week. Tap the screen to skip the show. For a new term, choose **Upload schedule** under **+** or **Manage**. Iskwirrel asks if the classes you have now should stay or go to the archive.
 
-**Your lessons.** Go to **Reviewers** or **Quizzes** and choose **Upload a file**. Pick a PDF, a PowerPoint (`.ppt` or `.pptx`), a Word file (`.docx`) or photos of the pages. What is in it becomes a short lesson to read, with key terms, flashcards and a quiz. From **Quizzes**, you can start the quiz right away.
+**Your lessons.** Go to **Reviewers** or **Quizzes** and choose **Upload a file**. Pick a PDF, a PowerPoint (`.ppt` or `.pptx`), a Word file (`.docx`) or photos of the pages. What is in it becomes a short lesson to read, written in paragraphs, with key terms, flashcards and a quiz. From **Quizzes**, you can start the quiz right away.
 
 You can also drop a file on the page, or paste a screenshot with Ctrl+V.
 
@@ -52,8 +52,8 @@ What to expect:
 - **Days** have a column each. If your classes repeat, choose **Joined days** in **Settings**, and days with the same classes share one column, such as **MTH**, **TF** and **WED**.
 - **Manage**, on the Schedule page, lists all your classes. Archive or delete one or all of them. An archived schedule can be renamed and restored at any time.
 - **To do** is next to your classes. Type a to-do the way you would say it, like `Math quiz fri 3pm`, and the date is filled in for you.
-- **Reviewers** go through your lesson topic by topic: first what the topic is about, then its ideas one by one. Next to the explanation from your file stands **In real life**, a short comparison with something you know. What a long text says besides waits under **More from the lesson**. **Key terms** shows only the terms and their meanings, and you can hide the meanings to test yourself. There are flashcards too, and you can edit, share, print or archive a reviewer.
-- **Quizzes** come from your reviewers, so there is nothing to write. They keep to the terms, names and numbers of that one lesson, and never ask about the comparisons with real life. Tap **Start**, then choose how long it is (5, 10 or 20 questions), how hard (**Easy**, **Average** or **Difficult**) and which kinds of questions: multiple choice, true or false, identification and enumeration. A quiz begins with the terms you know least, and after a wrong answer it tells you what is right. Passing is 75%.
+- **Reviewers** explain your lesson topic by topic, in short paragraphs: first what the topic is about, then its ideas, one leading to the next. The key terms are marked in the text. Lists, steps and tables stay lists, steps and tables only where they are easier to read that way. Under a topic can stand **In real life**, one paragraph with examples of where you meet the idea, at home or at work. What a long text says besides waits under **More from the lesson**. **Key terms** shows only the terms and their meanings, and you can hide the meanings to test yourself. There are flashcards too, and you can edit, share, print or archive a reviewer.
+- **Quizzes** come from your reviewers, so there is nothing to write. They keep to what that one lesson says: every question and every right answer comes from it, and the wrong answers are made from its other terms, meanings, names and numbers. The examples from real life are never asked. A quiz mixes questions about what a thing is, what it does and how it differs from the others, and the harder it is, the more you have to compare. Tap **Start**, then choose how long it is (5, 10 or 20 questions), how hard (**Easy**, **Average** or **Difficult**) and which kinds of questions: multiple choice, true or false, identification and enumeration. A quiz begins with the terms you know least, and after a wrong answer it tells you what is right. Passing is 75%.
 - **Settings** has your name, the theme, the animations, the days in the timetable, your subjects and your backups.
 
 After you archive or delete something, **Undo** stays on the screen for a few seconds.
@@ -87,7 +87,10 @@ Stages of mitosis:
 - Clearing your browser data also clears Iskwirrel. Back up to a file now and then, and always before you change browsers or devices.
 - It cannot remind you while it is closed.
 - Reviewers and quizzes are put together from the words of your own file, by fixed rules and not by AI. Where the rules are not sure how a sentence goes, they quote your file. If a reviewer has a mistake, its quiz will too.
-- The comparisons with real life are not from your file. They are a collection of about 3,600 that was written for this app, and Iskwirrel looks for the one that fits the term and the lesson. Where none fits, none is shown. A comparison helps you to understand, but it is never exact. To change one, open **Edit** and write your own under **In real life**, or empty the box to have none.
+- A quiz can be shorter than you asked for. Each fact is asked twice at most, so a lesson with few facts gives few questions.
+- A long file is shortened. The reviewer keeps the sentences of every topic that say most.
+- What is under **In real life** is not from your file. It comes from a collection that was written for this app, with more than 3,600 examples of where a thing is used and more than 3,700 comparisons with something you know. Iskwirrel looks for what fits the term and the lesson. Where nothing fits, nothing is shown. An example helps you to understand, but your lesson is what counts. To change one, open **Edit** and write your own under **In real life**, or empty the box to have none.
+- A new version explains the reviewers you already have in the new way too. Only what it reads better in a file, such as tables, columns and the headings of small parts, needs that file to be uploaded again.
 - It has been checked in Chrome, Edge and Firefox on a Windows computer, and an earlier version was used on an Android phone. It has not been tried in Safari (iPhone, iPad and Mac) yet.
 
 ## If you change the code
@@ -98,15 +101,16 @@ It is plain HTML, CSS and JavaScript, with nothing to install or build. Edit a f
 |---|---|
 | `js/logic.js` | Dates, the timetable, reading pasted text, checking answers |
 | `js/language.js` | Whole sentences and questions out of a term and its meaning |
-| `js/lesson.js`, `js/quiz.js` | The lesson of a reviewer, and the questions of a quiz with their wrong answers |
-| `js/life.js`, `js/life/` | The comparisons with real life. Each line in `js/life/` has the names of a thing, then ` = `, then the comparison. Add a line for a term that has none, or change one. How the lines work is explained in `js/life.js`, and `node --test` checks their form. |
+| `js/explain.js`, `js/lesson.js` | The lesson of a reviewer: `explain.js` makes sentences and paragraphs, `lesson.js` puts them in order and decides what stands open |
+| `js/quiz.js`, `js/questions.js` | The quiz: `quiz.js` decides what to ask and mixes it, `questions.js` has the forms of the questions with their wrong answers |
+| `js/life.js`, `js/life/` | The examples from real life. Each entry in `js/life/` has the names of a thing, then ` = ` and a comparison. The next line begins with `=> ` and says where the thing is at work. Add an entry for a term that has none, or change one. How the lines work is explained in `js/life.js`, and `node --test` checks their form. |
 | `js/core.js` | Drawing screens, handling taps, moving between pages |
 | `js/store.js` | Saving, backing up and restoring data |
 | `js/squirrel.js`, `css/squirrel.css` | The squirrel's drawing, poses and movement |
 | `js/show.js` | The squirrel throwing new classes into the timetable |
 | `js/parts.js` | Pieces shared by several screens |
 | `js/screens/` | One file for each screen. `schedule.js` draws the timetable, and `manage.js` has the class card, the Manage page and the archive. `reviewers.js` is the list of reviewers, `summary.js` one of them to read, and `editor.js` the page to change it. `upload.js` has the upload buttons, the progress and what happens with the result. |
-| `js/reading/` | Reading uploads. A schedule goes through `picture.js` (finds the writing and the lines), `words.js` (reads it, with `letters.js` for the letters and `sense.js` for what they most likely say) and `timetable.js` (makes classes of them). A lesson goes through `office.js`, `pages.js` or `scan.js`, then `reviewer.js`. `reader.js` runs it all. |
+| `js/reading/` | Reading uploads. A schedule goes through `picture.js` (finds the writing and the lines), `words.js` (reads it, with `letters.js` for the letters and `sense.js` for what they most likely say) and `timetable.js` (makes classes of them). A lesson goes through `office.js`, `pages.js` (with `drawn.js` for the lines of tables and the dots of lists) or `scan.js`, then `reviewer.js`, which finds the terms and writes the notes: `# Topic`, `## Part of that topic`, paragraphs and `- ` points. `reader.js` runs it all. |
 | `vendor/` | The reading tools made by others, the network in `letters.js`, and `build.js`, which packed them |
 | `js/sample.js` | The sample data |
 | `css/base.css`, `css/screens.css`, `css/study.css` | Colors, text, buttons and forms, then the layout of each screen, then reviewers and quizzes |

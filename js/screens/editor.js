@@ -19,7 +19,7 @@
   }
 
   let editing = null;
-  /** What the collection of js/life.js has for each card, where the summary can show it: it stands in the box already. */
+  /** The example of js/life.js that the summary shows with a card: it stands in the box already. */
   let offered = new Map();
   const edited = () => Isk.find('reviewers', editing);
   const touch = (change) => Isk.updateQuietly(() => { const r = edited(); change(r); r.updatedAt = Date.now(); });
@@ -42,7 +42,7 @@
     render({ id }) {
       const r = Isk.find('reviewers', id), topics = r.cards.some((c) => c.topic), real = Isk.inRealLife(Isk.lesson(r), r);
       offered = new Map(r.cards.map((c) => [c.id, real.ours(c)]));
-      const life = (c, i) => offered.get(c.id) !== null && html`<label class="life-field"><span>In real life</span><textarea data-card="${c.id}" data-field="life" data-input="cardLife" data-change="cardLifeLeft" rows="1" maxlength="300" placeholder="Like …" aria-label="In real life ${i + 1}">${c.life ?? offered.get(c.id)}</textarea></label>`;
+      const life = (c, i) => offered.get(c.id) !== null && html`<label class="life-field"><span>In real life</span><textarea data-card="${c.id}" data-field="life" data-input="cardLife" data-change="cardLifeLeft" rows="1" maxlength="500" placeholder="An example from real life" aria-label="In real life ${i + 1}">${c.life ?? offered.get(c.id)}</textarea></label>`;
       return html`
         <div class="edit-bar"><a class="crumb" href="#/reviewers/${id}">${icon('back')}Back</a><span class="quiet">Autosaves</span><a class="btn btn-main" href="#/reviewers/${id}">Done</a></div>
         <h1 class="sr" tabindex="-1">Edit reviewer</h1>

@@ -11,7 +11,7 @@ const vm = require('node:vm');
 function app({ supports = true, found = null } = {}) {
   const nothing = () => {};
   const page = {
-    document: { addEventListener: nothing, querySelector: () => found, getElementById: () => found },
+    document: { addEventListener: nothing, querySelector: () => found, getElementById: () => found, activeElement: { classList: { contains: () => false } } },
     addEventListener: nothing, setTimeout: nothing, clearTimeout: nothing, scrollTo: nothing, innerWidth: 1280,
     matchMedia: () => ({ matches: false, addEventListener: nothing }),
     CSS: { supports: () => supports }, navigator: { userAgent: '' }, location: { hash: '', protocol: 'file:' },
@@ -35,6 +35,14 @@ test('tapping True or False sends that answer', () => {
   Isk.run('takeQuiz', { dataset: { id: 'q' } });
   const options = [...String(Isk.views.quiz.render()).matchAll(/data-do="answer" data-value="([^"]*)"[\s\S]*?<\/span><span>(True|False)<\/span>/g)];
   assert.deepEqual(options.map((m) => [m[2], m[1]]), [['True', 'true'], ['False', 'false']]);
+});
+
+test('a class name stands for one thing in all style sheets', () => {
+  // The words of the summary and the terms in the editor were both called "rows" once, and the editor fell apart.
+  const dir = path.join(__dirname, '../css'), all = new Map();
+  for (const file of fs.readdirSync(dir)) for (const [, name] of fs.readFileSync(path.join(dir, file), 'utf8').matchAll(/^\.([a-z][\w-]*) \{/gm)) all.set(name, [...(all.get(name) || []), file]);
+  assert.deepEqual([...all].filter(([, files]) => files.length > 1), []);
+  assert.ok(all.size > 100);
 });
 
 test('typed text is shown as text, never run as code', () => {
@@ -104,35 +112,42 @@ test('a reviewer opens as a lesson: topics, key words and cards to study', () =>
   }
 });
 
-test('the lesson and real life stand together, and the student can write another comparison', () => {
+test('the lesson and real life stand together, and the student can write an own example', () => {
   const Isk = app();
   const card = (id, term, meaning, more) => ({ id, term, meaning, topic: 'Network defense', ...more });
   Isk.state = Isk.cleanState({ reviewers: [{ id: 'r', title: 'Network Security', notes: '# Network defense\nA network needs more than one kind of protection.\n# Filler\n- One point', cards: [
-    card('a', 'Firewall', 'filters the traffic of a network'), card('b', 'Router', 'sends data between networks', { life: '' }), card('c', 'Honeypot', 'a trap for attackers', { life: 'Like <b>cheese</b> for a mouse.' }), card('d', 'Kinds of attacks', 'Phishing; Worms'), card('e', 'Proxy', 'x', { life: 7 }),
+    card('a', 'Firewall', 'filters the traffic of a network'), card('b', 'Router', 'sends data between networks', { life: '' }), card('c', 'Honeypot', 'a trap for attackers', { life: 'Like <b>cheese</b> for a mouse' }), card('d', 'Kinds of attacks', 'Phishing; Worms'), card('e', 'Proxy', 'x', { life: 7 }),
   ] }] });
-  assert.equal(Isk.state.reviewers[0].cards[2].life, 'Like <b>cheese</b> for a mouse.');
+  assert.equal(Isk.state.reviewers[0].cards[2].life, 'Like <b>cheese</b> for a mouse');
   assert.deepEqual(Isk.state.reviewers[0].cards.map((c) => 'life' in c), [false, true, true, false, false], 'only a text is kept');
   const page = () => { Isk.views.reviewer.entered({ id: 'r' }); return String(Isk.views.reviewer.render({ id: 'r' })); };
-  const idea = (term) => words(page().match(new RegExp(`<h3>${term}</h3>[\\s\\S]*?</div>`))[0]);
-  assert.match(idea('Firewall'), /^Firewall Filters the traffic of a network\. In real life Like the guard at the gate/);
-  assert.equal(idea('Router'), 'Router Sends data between networks.', 'an empty one means none');
-  assert.equal(idea('Honeypot'), 'Honeypot A trap for attackers. In real life Like &lt;b&gt;cheese&lt;/b&gt; for a mouse.', 'typed text stays text');
+  // The terms are told in a paragraph, and below it stands where they are met, in one more.
+  const text = words(page().match(/<p >[\s\S]*?<\/p>/)[0]), life = () => words(page().match(/<p class="life">[\s\S]*?<\/p>/)[0]);
+  assert.equal(text, 'A network needs more than one kind of protection. The firewall filters the traffic of a network, while a router sends data between networks. A honeypot is a trap for attackers. The two kinds of attacks are phishing and worms. Proxy : x.');
+  assert.match(page(), /<mark>firewall<\/mark>/);
+  assert.match(life(), /^In real life [^.]*firewall/);
+  assert.doesNotMatch(life(), /router/i, 'an empty one means none');
+  assert.ok(life().includes('A honeypot is like &lt;b&gt;cheese&lt;/b&gt; for a mouse.'), `typed text stays text: ${life()}`);
+  assert.equal(page().match(/<p class="life">/g).length, 1, 'one paragraph for a topic');
 
   // In the editor it stands in a box of its own. Only what differs from the collection is saved.
   Isk.views.reviewerEdit.entered({ id: 'r' });
   const editor = String(Isk.views.reviewerEdit.render({ id: 'r' })), cards = Isk.state.reviewers[0].cards, box = (id, value) => ({ value, dataset: { card: id }, nodeName: 'TEXTAREA', style: {} });
-  assert.deepEqual([...editor.matchAll(/data-card="(\w)" data-field="life"[^>]*>([^<]*)</g)].map((m) => [m[1], m[2].slice(0, 14)]), [['a', 'Like the guard'], ['b', ''], ['c', 'Like &lt;b&gt;'], ['e', 'Like asking a ']], 'a list has none');
-  const ours = editor.match(/data-card="a" data-field="life"[^>]*>([^<]*)</)[1];
-  Isk.run('cardLife', box('a', 'Like a net.'));
-  assert.equal(cards[0].life, 'Like a net.');
-  assert.match(idea('Firewall'), /In real life Like a net\.$/);
-  Isk.run('cardLife', box('a', ours));
+  const fields = Object.fromEntries([...editor.matchAll(/data-card="(\w)" data-field="life"[^>]*>([^<]*)</g)].map((m) => [m[1], m[2]]));
+  assert.deepEqual(Object.keys(fields), ['a', 'b', 'c', 'e'], 'a list has none');
+  assert.match(fields.a, /firewall/);
+  assert.deepEqual([fields.b, fields.c], ['', 'Like &lt;b&gt;cheese&lt;/b&gt; for a mouse']);
+  Isk.run('cardLife', box('a', 'Like a net'));
+  assert.equal(cards[0].life, 'Like a net');
+  assert.match(life(), /The firewall is like a net\./);
+  Isk.run('cardLife', box('a', fields.a));
   assert.ok(!('life' in cards[0]), 'the same again: nothing to save');
   let undo = null;
   Isk.toast = (text, options) => { undo = options.undo; };
   Isk.run('cardLife', box('a', ''));
   Isk.run('cardLifeLeft', box('a', ''));
   assert.equal(cards[0].life, '');
+  assert.doesNotMatch(life(), /firewall/i);
   undo();
   assert.ok(!('life' in cards[0]), 'and back');
 });
@@ -170,6 +185,44 @@ test('a quiz: chosen in one sheet, a wrong answer is explained, and the score sa
   assert.equal((score.match(/class="miss-right"/g) || []).length, missed);
   assert.doesNotMatch(score, /undefined|\[object|NaN/);
   assert.deepEqual([Isk.state.attempts[0].got, Isk.state.attempts[0].points], [5 - missed, 5]);
+});
+
+test('what is said after an answer: the right one once, what was changed, and what the wrong one really is', () => {
+  const field = { value: '', dataset: {}, focus() {}, scrollIntoView() {}, classList: { contains: () => false } }, Isk = app({ found: field });
+  Isk.state = Isk.cleanState(Isk.sampleData('Ana'));
+  Isk.openSheet = Isk.refreshSheet = Isk.closeSheet = () => {};
+  const id = Isk.state.reviewers[0].id, options = ['Router', 'Switch', 'Modem'], means = { Switch: 'A switch connects the computers of one office.' };
+  /** What stands under a question after this answer, and the whole page. */
+  const after = (q, value) => {
+    Isk.makeQuiz = () => [{ ask: '', why: '', ...q }];
+    Isk.run('quizMe', { dataset: { id } });
+    Isk.run('startPlan');
+    if (/^(?:identify|list)$/.test(q.type)) Isk.run('answerTyped', { querySelectorAll: () => [].concat(value).map((text) => ({ ...field, value: text })) }); else Isk.run('answer', { dataset: { value } });
+    const page = String(Isk.views.quiz.render()), [, said] = page.match(/class="feedback[^>]*>([\s\S]*?)<button/);
+    return { page, said: [...said.matchAll(/<p>([\s\S]*?)<\/p>/g)].map((m) => words(m[1]).replace(/ ([.,;])/g, '$1')), html: said };
+  };
+  const term = { type: 'choice', form: 'term', prompt: 'Which device sends data from one network to another?', options, answer: 'Router', why: 'A router sends data from one network to another.', means };
+  assert.deepEqual(after(term, '0').said, [], 'who is right reads on');
+  assert.deepEqual(after(term, '1').said, ['The answer is Router.', 'About your answer: A switch connects the computers of one office.']);
+  assert.deepEqual(after(term, '2').said, ['The answer is Router.']);
+  assert.match(after(term, '1').page, /class="options[^"]*is-missed/);
+  assert.doesNotMatch(after(term, '0').page, /is-missed/);
+  assert.deepEqual(after({ ...term, form: 'blank', tl: true, prompt: 'Ang _____ ay nagpapadala ng datos.', means: {} }, '1').said, ['Ang sagot ay Router.']);
+  // A long answer that is marked above is not written once more.
+  const meaning = { type: 'choice', form: 'meaning', prompt: 'What is a router?', options: ['A device that sends data on', 'A device in one office', 'A device of the telephone line'], answer: 'A device that sends data on', why: 'A router is a device that sends data on.' };
+  assert.deepEqual(after(meaning, '1').said, ['The right answer is marked above.']);
+  assert.deepEqual(after({ ...meaning, tl: true }, '1').said, ['Nakamarka sa itaas ang tamang sagot.']);
+  // Of a false statement the words that were wrong stand out, also for those who noticed them.
+  const claim = { type: 'truefalse', form: 'claim', prompt: 'A router was invented in 1896.', answer: false, why: 'A router was invented in 1986.' };
+  for (const value of ['true', 'false']) { const { said, html } = after(claim, value); assert.deepEqual(said, ['A router was invented in 1986.'], value); assert.match(html, /<b>1986\.?<\/b>/); }
+  assert.deepEqual(after({ ...claim, prompt: claim.why, answer: true }, 'false').said, ['The statement is true.']);
+  const judge = { type: 'choice', form: 'judge', prompt: 'Which of these is correct?', lines: ['A LAN covers one city.', 'A MAN covers one city.'], truths: [false, true], options: ['Only statement I is true', 'Only statement II is true', 'Both statements are true', 'Both statements are false'], answer: 'Only statement II is true', why: 'I. A LAN covers one building.' };
+  assert.deepEqual(after(judge, '1').said, ['I. A LAN covers one building.'], 'who found it has not read yet what is so');
+  // Typed answers.
+  const typed = { type: 'identify', form: 'name', prompt: 'What do you call a device that sends data on?', answer: 'Router', others: ['Switch'], also: [] };
+  assert.deepEqual([after(typed, 'router').said, after(typed, 'Ruoter').said, after(typed, 'Modem').said[0]], [[], ['Just watch the spelling: Router'], 'The answer is Router.']);
+  const list = { type: 'list', form: 'all', prompt: 'List the three devices.', answers: ['Router', 'Switch', 'Modem'] };
+  assert.deepEqual(after(list, ['modem', 'router', '']).said, ['You got 2 of 3. Missing: Switch.']);
 });
 
 test('one way to upload on every page, and nothing to write by hand', () => {

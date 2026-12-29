@@ -9,7 +9,7 @@
  * they are first fetched, which js/screens/upload.js does soon after the start.
  * When one of them changes, give TOOLS a new number.
  */
-const CACHE = 'iskwirrel-v6';
+const CACHE = 'iskwirrel-v7';
 const TOOLS = 'iskwirrel-tools-1';
 const FILES = [
   './',
@@ -20,6 +20,7 @@ const FILES = [
   'css/squirrel.css',
   'js/logic.js',
   'js/language.js',
+  'js/explain.js',
   'js/lesson.js',
   'js/life.js',
   'js/life/business.js',
@@ -33,6 +34,7 @@ const FILES = [
   'js/life/society.js',
   'js/life/software.js',
   'js/life/trades.js',
+  'js/questions.js',
   'js/quiz.js',
   'js/core.js',
   'js/squirrel.js',
@@ -45,6 +47,7 @@ const FILES = [
   'js/reading/office.js',
   'js/reading/pages.js',
   'js/reading/scan.js',
+  'js/reading/drawn.js',
   'js/reading/reviewer.js',
   'js/reading/picture.js',
   'js/reading/words.js',

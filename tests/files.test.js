@@ -39,6 +39,23 @@ test('the tools for reading uploads are in vendor/, with their licences', () => 
   for (const file of asked) assert.ok(read('vendor/LICENSES.txt').includes(path.basename(file).replace(/^ocr-.*/, 'ocr-*.js')), `${file} is not in LICENSES.txt`);
 });
 
+test('no two files give the app something under the same name', () => {
+  const owner = new Map();
+  for (const file of linked.filter((f) => f.endsWith('.js'))) {
+    const code = read(file), names = new Set([...code.matchAll(/\bIsk\.([A-Za-z]\w*) = /g)].map((m) => m[1]));
+    for (const m of code.matchAll(/Object\.assign\(Isk, \{([^}]*)\}/g)) m[1].split(',').map((part) => part.trim().split(':')[0]).filter((name) => /^\w+$/.test(name)).forEach((name) => names.add(name));
+    names.delete('state'); // The data of the student, which is replaced as a whole when everything is erased.
+    for (const name of names) { assert.ok(!owner.has(name), `Isk.${name} is in ${owner.get(name)} and in ${file}: the second one would replace the first`); owner.set(name, file); }
+  }
+  assert.ok(owner.size > 150, `${owner.size} names`);
+});
+
+test('an older iPhone can read every script', () => {
+  // One pattern that looks back stops Safari before 16.4 from reading the whole file, and these functions came with Safari 15.4 or later.
+  const late = /\(\?<[=!]|\.(?:findLast|findLastIndex|toSorted|toReversed|toSpliced|at)\(|\bstructuredClone\(|\bObject\.(?:hasOwn|groupBy)\(|\bMap\.groupBy\(|\bPromise\.withResolvers\(|\bArray\.fromAsync\(/;
+  for (const file of ['sw.js', ...linked.filter((f) => f.endsWith('.js'))]) read(file).split('\n').forEach((line, i) => { const found = line.match(late); assert.ok(!found, `${file}:${i + 1}: an iPhone before iOS 16.4 does not know "${found && found[0]}"`); });
+});
+
 test('nothing is loaded from the internet', () => {
   for (const file of ['index.html', 'sw.js', ...linked.filter((f) => /\.(css|js)$/.test(f))]) {
     const addresses = (read(file).match(/https?:\/\/[^\s"'`)]+/g) || []).filter((a) => !a.startsWith('http://www.w3.org/'));

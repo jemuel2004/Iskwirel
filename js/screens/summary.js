@@ -1,5 +1,5 @@
 /* One reviewer, open for reading: a cover in the color of its subject, then two parts. The summary, which
-   js/lesson.js lays out and js/life.js compares with real life, and the key terms with their meanings. */
+   js/lesson.js lays out and js/life.js adds examples of real life to, and the key terms with their meanings. */
 (function (Isk) {
   'use strict';
   const { html, icon, nameOf } = Isk;
@@ -12,8 +12,8 @@
 
   /** The labels inside a lesson are in its own language. */
   const LABELS = {
-    en: { life: 'In real life', lifeOf: (name) => `${Isk.capital(name)} in real life`, more: 'More from the lesson' },
-    tl: { life: 'Sa totoong buhay', lifeOf: (name) => `${Isk.capital(name)} sa totoong buhay`, more: 'Higit pa mula sa aralin' },
+    en: { life: 'In real life', more: 'More from the lesson' },
+    tl: { life: 'Sa totoong buhay', more: 'Higit pa mula sa aralin' },
   };
 
   /** Points with the ones that belong under them. */
@@ -23,50 +23,36 @@
     return out;
   }
 
-  /* How the blocks of a lesson look. `d` is what they need to be drawn: `mark` puts the marker over key terms,
-     `life` finds the comparison for a card, `say` has the labels. */
+  /* How the blocks of a lesson look. A name stands at the beginning of its line, as in a textbook, so that it costs no
+     line of its own. `mark` puts the marker over the key terms. */
 
-  const life = (hit, d) => hit && html`<p class="life"><b>${hit.name ? d.say.lifeOf(hit.name) : d.say.life}</b> ${hit.text}</p>`;
-  const lifeOf = (i, d) => i.card && d.life.of(i.card);
-  /** A term: what the lesson says about it, and right with it what it is like in real life. */
-  const idea = (i, d) => html`<h3>${i.name}</h3>${i.said && html`<p>${i.said}</p>`}${life(lifeOf(i, d), d)}`;
-  const ideas = (items, d) => html`<div class="ideas">${items.map((i) => html`<div class="idea ${lifeOf(i, d) && 'has-life'}">${idea(i, d)}</div>`)}</div>`;
-
-  const leadIn = (b, d) => b.lead && html`<p class="lead-in">${d.mark(b.lead)}</p>`;
-  const points = (items, d) => html`<ul class="points">${nested(items).map((i) => html`
-    <li>${i.name && html`<b>${i.name}:</b> `}${d.mark(i.text)}${life(lifeOf(i, d), d)}${i.under.length > 0 && html`<ul>${i.under.map((text) => html`<li>${d.mark(text)}</li>`)}</ul>`}</li>`)}</ul>`;
+  const named = (name) => html`<b class="name">${/[.:!?]$/.test(name) ? name : `${name}.`}</b> `;
+  const leadIn = (b, mark) => (b.title || b.lead) && html`<p class="lead-in">${b.title && named(b.title)}${b.lead && mark(b.lead)}</p>`;
+  const isShort = (items) => items.every((i) => !i.said && i.name.length < 30 && i.name.split(' ').length < 4);
 
   const BLOCKS = {
-    main(b, d) {
-      const hit = b.card ? d.life.of(b.card) : d.life.main(d.topic);
-      return html`<div class="idea is-main ${hit && 'has-life'}"><p>${d.mark(b.text)}</p>${life(hit, d)}</div>`;
-    },
-    ideas: (b, d) => ideas(b.items, d),
-    text: (b, d) => html`<p>${d.mark(b.text)}</p>`,
-    points: (b, d) => html`${leadIn(b, d)}${points(b.items, d)}`,
-    list(b, d) {
-      const { items, ordered } = b, told = items.filter((i) => i.said).length, short = !told && items.every((i) => i.name.length < 30 && i.name.split(' ').length < 4);
-      if (ordered) return html`${leadIn(b, d)}<ol class="flow ${short && 'is-short'}">${items.map((i) => (i.said ? html`<li class="idea ${lifeOf(i, d) && 'has-life'}">${idea(i, d)}</li>` : html`<li>${i.name}</li>`))}</ol>`;
-      // Names in a row, terms where most are explained, and points for all others.
-      if (short) return html`${leadIn(b, d)}<ul class="kinds">${items.map((i) => html`<li>${i.name}</li>`)}</ul>`;
-      return html`${leadIn(b, d)}${told * 2 > items.length ? ideas(items, d) : points(items.map((i) => (i.said ? { ...i, text: i.said } : { text: i.name })), d)}`;
-    },
-    table: (b) => html`<div class="table-box" role="region" aria-label="Table: ${Isk.listing(b.rows.map(([name]) => name))}"><table>
+    text: (b, mark) => html`<p ${b.small && Isk.raw('class="aside"')}>${b.title && named(b.title)}${mark(b.text)}</p>`,
+    points: (b, mark) => html`${leadIn(b, mark)}<ul class="points">${nested(b.items).map((i) => html`
+      <li>${mark(i.text)}${i.under.length > 0 && html`<ul>${i.under.map((text) => html`<li>${mark(text)}</li>`)}</ul>`}</li>`)}</ul>`,
+    steps: (b, mark) => html`${leadIn(b, mark)}<ol class="flow ${isShort(b.items) && 'is-short'}">${b.items.map((i) => html`<li>${i.said ? html`${named(i.name)}${mark(i.said)}` : mark(i.name)}</li>`)}</ol>`,
+    rows: (b, mark) => html`${leadIn(b, mark)}<dl class="word-list">${b.items.map((i) => html`<dt>${i.name}</dt><dd>${i.said}</dd>`)}</dl>`,
+    table: (b, mark) => html`${leadIn(b, mark)}<div class="table-box" role="region" aria-label="Table: ${Isk.listing(b.rows.map(([name]) => name))}"><table>
       <thead><tr>${b.head.map((text) => (text ? html`<th scope="col">${text}</th>` : html`<td></td>`))}</tr></thead>
       <tbody>${b.rows.map(([name, ...cells]) => html`<tr><th scope="row">${name}</th>${cells.map((text) => html`<td>${text}</td>`)}</tr>`)}</tbody></table></div>`,
-    dates: (b) => html`<ol class="timeline">${b.items.map((i) => html`<li><strong>${i.name}</strong><span>${i.said}</span></li>`)}</ol>`,
-    more: (b, d) => html`<details class="more"><summary>${d.say.more}</summary><div>${blocks(b.blocks, d)}</div></details>`,
+    dates: (b, mark) => html`${leadIn(b, mark)}<ol class="timeline ${b.items.every((i) => i.said.length < 60 && i.name.length < 14) && 'is-short'}">${b.items.map((i) => html`<li><strong>${i.name}</strong><span>${i.said}</span></li>`)}</ol>`,
   };
-  const blocks = (list, d) => list.map((b) => BLOCKS[b.kind](b, d));
+  const blocks = (list, mark) => list.map((b) => BLOCKS[b.kind](b, mark));
 
   const titleOf = (topic) => topic.title || 'Key ideas';
 
-  function topicHtml(topic, n, many, lessonLife, say) {
-    const terms = topic.cards.map((c) => c.term), marked = new Set();
-    const mark = (text) => Isk.markTerms(text, terms, marked).map((s) => (s.term ? html`<mark>${s.text}</mark>` : s.text)), d = { topic, mark, life: lessonLife, say };
-    // A topic of terms only can still be compared as a whole, right under its heading.
-    const whole = !topic.blocks.some((b) => b.kind === 'main') && lessonLife.main(topic);
-    return html`<section class="topic"><h2 id="topic-${n}" tabindex="-1">${many && html`<span class="topic-n" aria-hidden="true">${n}</span>`}<span>${titleOf(topic)}</span></h2>${life(whole, d)}${blocks(topic.blocks, d)}</section>`;
+  /** A topic: its explanation, then where it is met in real life, then what a long text says besides. */
+  function topicHtml(topic, n, many, life, say) {
+    const marked = new Set(), mark = (text) => Isk.markTerms(text, topic.names, marked).map((s) => (s.term ? html`<mark>${s.text}</mark>` : s.text));
+    const open = topic.blocks.filter((b) => b.kind !== 'more'), more = topic.blocks.filter((b) => b.kind === 'more'), examples = life.examples(topic);
+    return html`<section class="topic"><h2 id="topic-${n}" tabindex="-1">${many && html`<span class="topic-n" aria-hidden="true">${n}</span>`}<span>${titleOf(topic)}</span></h2>
+      ${blocks(open, mark)}
+      ${examples.length > 0 && html`<p class="life"><b>${say.life}</b> ${examples.map((x) => x.text).join(' ')}</p>`}
+      ${more.map((b) => html`<details class="more"><summary>${say.more}</summary><div>${blocks(b.blocks, mark)}</div></details>`)}</section>`;
   }
 
   // A long lesson is drawn once and kept, so tapping around in it stays quick.
@@ -74,11 +60,11 @@
   function summary(lesson, reviewer) {
     const { topics } = lesson;
     if (!drawn.has(lesson)) {
-      const compared = Isk.inRealLife(lesson, reviewer), say = LABELS[lesson.known.tagalog ? 'tl' : 'en'];
+      const life = Isk.inRealLife(lesson, reviewer), say = LABELS[lesson.known.tagalog ? 'tl' : 'en'];
       drawn.set(lesson, html`
         ${topics.length > 1 && html`<details class="contents"><summary>In this lesson</summary>
           <ol>${topics.map((t, i) => html`<li><button type="button" data-do="toTopic" data-n="${i + 1}"><span aria-hidden="true">${i + 1}</span>${titleOf(t)}</button></li>`)}</ol></details>`}
-        <div class="topics">${topics.map((t, i) => topicHtml(t, i + 1, topics.length > 1, compared, say))}</div>`);
+        <div class="topics">${topics.map((t, i) => topicHtml(t, i + 1, topics.length > 1, life, say))}</div>`);
     }
     return drawn.get(lesson);
   }
@@ -90,8 +76,8 @@
   const MARKS = ['New', 'Right once', 'Mastered'];
   const acorn = (streak, label) => { const n = Math.min(Isk.MASTERED, streak); return Isk.raw(`<svg class="acorn acorn-${n}" viewBox="0 0 24 24" ${label ? `role="img" aria-label="${MARKS[n]}"` : 'aria-hidden="true"'}><path class="nut" d="M5 10.500h14c0 5.500-3 9-7 11-4-2-7-5.500-7-11z"/><path class="cap" d="M3.500 10.500c0-4.500 3.500-6.500 8.500-6.500s8.500 2 8.500 6.500zM12 4V1.500"/></svg>`); };
 
-  function meaning(text) {
-    const items = Isk.listItems(text), table = items ? null : Isk.columnsIn(text);
+  function meaning(text0) {
+    const text = Isk.saidOf(text0), items = Isk.listItems(text), table = items ? null : Isk.columnsIn(text);
     if (items) return html`<ol class="in-order">${items.map((i) => html`<li>${Isk.capital(i)}</li>`)}</ol>`;
     return table ? html`<ul class="in-rows">${table.map(([label, value]) => html`<li><b>${label}:</b> ${value}</li>`)}</ul>` : Isk.capital(text);
   }

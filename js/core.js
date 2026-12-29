@@ -24,7 +24,7 @@
   Isk.html = html;
   Isk.raw = (text) => new Markup(text);
 
-  Isk.VERSION = 6; // the number in sw.js as well
+  Isk.VERSION = 7; // the number in sw.js as well
 
   const ICONS = {
     home: 'M3 11l9-7.500 9 7.500M5.500 9.500V20h4.500v-6h4v6h4.500V9.500',

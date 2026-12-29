@@ -25,7 +25,7 @@
   const stamp = (v) => (Number.isFinite(v) && v > 0 ? v : Date.now());
 
   /** `topic`: the part of the lesson that it belongs to. */
-  const card = (c) => { const topic = str(c.topic, 120).trim(); return { id: id(c.id), term: str(c.term), meaning: str(c.meaning, 1000), streak: count(c.streak, 99), ...(topic && { topic }), ...(typeof c.life === 'string' && { life: str(c.life, 300) }) }; };
+  const card = (c) => { const topic = str(c.topic, 120).trim(); return { id: id(c.id), term: str(c.term), meaning: str(c.meaning, 1000), streak: count(c.streak, 99), ...(topic && { topic }), ...(typeof c.life === 'string' && { life: str(c.life, 500) }) }; };
 
   const question = (q) => {
     const type = oneOf(q.type, ['choice', 'truefalse', 'identify', 'list']);
