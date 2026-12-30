@@ -1,0 +1,248 @@
+/* Putting files in: the page that asks for one, the picture while it is read, and the check before anything is saved. */
+
+/* ---------- The page that asks for a file ---------- */
+
+/* An empty page: what goes in, what comes out, and the one button. */
+.zone { display: grid; justify-items: center; gap: 8px; max-width: 640px; margin: 4px auto 0; padding: 26px 20px 24px; border-radius: 22px; background: var(--surface); box-shadow: var(--shade); text-align: center; }
+.zone h2 { font-size: 1.4375rem; }
+.zone > p { max-width: 44ch; color: var(--muted); }
+.zone .btn { width: min(100%, 330px); margin: 12px 0 0; }
+.zone .text-link { margin: 0; padding: 9px 4px; }
+.zone-art { width: min(300px, 100%); height: auto; margin-bottom: 10px; }
+.zone-sheet { fill: var(--surface); stroke: var(--outline); stroke-width: 1.6; }
+.zone-file { animation: bob 3.6s ease-in-out infinite; }
+.zone-file text { font: 750 17px/1 var(--display); text-anchor: middle; }
+[data-c] .zone-file { animation-delay: -1.7s; }
+@keyframes bob { 50% { transform: translateY(-5px); } }
+.zone-art path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.zone-art path[fill] { fill: var(--brand); }
+.zone-arrow { stroke: var(--acorn); stroke-width: 5; }
+.zone-lines { stroke: var(--outline); stroke-width: 1.8; opacity: .75; }
+.zone-rule { stroke: var(--rule); stroke-width: 1.5; }
+.zone-margin { stroke: var(--margin-rule); stroke-width: 1.6; }
+.zone-ink { stroke: var(--ink); stroke-width: 4.5; opacity: .8; }
+.zone-pen { stroke: var(--pen); stroke-width: 5; }
+.zone-score { fill: var(--pen); font: 700 22px/1 var(--hand); text-anchor: middle; }
+
+/* A file held over the page. */
+body.is-dropping::after { content: "Drop it anywhere"; position: fixed; z-index: 70; inset: 12px; display: grid; place-items: center; border: 3px dashed var(--acorn); border-radius: 22px; background: rgb(8 26 19 / .55); color: #fff; font: 700 1.75rem/1.2 var(--display); pointer-events: none; }
+
+/* ---------- The check before it is saved (js/screens/check.js) ---------- */
+
+body[data-view="check"] main { padding-bottom: 0; }
+body[data-view="check"] #toasts { bottom: calc(92px + env(safe-area-inset-bottom, 0px)); }
+.check { display: flex; flex-direction: column; gap: 16px; min-height: calc(100vh - 14px); min-height: calc(100dvh - 14px); }
+.check-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: -10px; }
+.not-saved { display: inline-flex; align-items: center; gap: 7px; color: var(--muted); font: 600 .9375rem/1.2 var(--display); }
+.not-saved::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: var(--acorn); }
+.check .head { margin-bottom: 0; }
+.check .twig-a { display: none; } /* the titles here are long */
+.check-lead { font-size: 1.0313rem; text-wrap: pretty; }
+.check-lead + .hint { margin-top: -10px; }
+.check-old legend { margin-bottom: 9px; font: 600 1.0313rem/1.35 var(--display); }
+.check-old .choices { max-width: 620px; padding: 0; }
+.check-old .choice { padding: 13px 12px 14px; }
+
+/* On a phone the picture stays above the list while one scrolls, on a wide screen beside it. */
+.check-side, .check-main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; align-content: start; }
+.check-pic { position: sticky; top: 0; z-index: 4; margin-inline: -16px; background: var(--surface); box-shadow: var(--shade); overflow: hidden; }
+.check-pic-top { display: flex; align-items: center; gap: 10px; min-height: 46px; padding: 0 16px; }
+.check-pic-top h2 { font-size: 1.0313rem; }
+.check-pic-top .hint { flex: 1; }
+.check-view { max-height: 30vh; overflow: auto; background: var(--sunken); }
+.check-shot { display: block; width: 100%; cursor: zoom-in; }
+.check-shot + .check-shot { margin-top: 8px; }
+.check-shot img { display: block; width: 100%; }
+.check-shot.is-large { width: 240%; cursor: zoom-out; }
+.is-week .check-pic { position: static; }
+.check-main > .segmented { display: flex; }
+.check-main > .segmented button { flex: 1; text-align: center; }
+.check-main > .link { justify-self: start; }
+/* What gets the focus must not hide behind the picture or the bar below. */
+.check-main :is(button, a, input) { scroll-margin-block: calc(30vh + 60px) 110px; }
+
+.check-group { padding: 14px 16px 4px; }
+.check-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.check-group h2 { display: flex; align-items: center; gap: 5px; margin-bottom: 2px; font-size: 1.0938rem; }
+.check-group .count { background: var(--sunken); color: var(--muted); }
+.is-asking .count { background: var(--acorn); color: #2f1604; }
+.check-group .line { padding-inline: 0; }
+.is-asking { box-shadow: inset 0 4px 0 var(--acorn), var(--shade); }
+.check-ask { gap: 8px 12px; padding: 0 0 12px 25px; }
+.check-ask span { flex: 1 1 150px; color: var(--muted); font-size: .9375rem; }
+.check-terms .line-main span { color: var(--muted); line-height: 1.45; }
+.check-notes { align-items: flex-start; }
+.check-notes p + p { margin-top: 5px; }
+.check-notes div { min-width: 0; overflow-wrap: anywhere; }
+.check-files { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 20px; }
+.check-files .chip { max-width: 100%; text-align: left; overflow-wrap: anywhere; }
+.check-about { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }
+.check-about .hint { overflow-wrap: anywhere; }
+.check-out { color: var(--bad); }
+
+.check-bar { position: sticky; bottom: 0; z-index: 6; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: auto -16px 0; padding: 12px 16px calc(14px + env(safe-area-inset-bottom, 0px)); background: var(--surface); box-shadow: 0 -1px 0 var(--line), 0 -8px 26px rgb(20 50 38 / .07); }
+.check-bar p { flex: 1 1 100%; color: var(--muted); font-size: .9375rem; line-height: 1.35; text-align: center; }
+.check-bar .btn { padding-inline: 14px; }
+.check-bar .btn-main { flex: 1; }
+
+@media (min-width: 760px) {
+  .check { min-height: calc(100vh - 24px); min-height: calc(100dvh - 24px); gap: 18px; }
+  .check-main > .segmented { justify-self: start; }
+  .check-main > .segmented button { min-width: 116px; }
+  .check-group { padding: 18px 22px 8px; }
+  .check-terms .line-main { grid-template-columns: minmax(0, 15rem) minmax(0, 1fr); gap: 4px 24px; }
+  .check-about { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 28px; }
+  .check-pic { margin-inline: 0; border-radius: 18px; }
+  .check-bar { margin-inline: 0; padding: 14px 22px; border-radius: 18px 18px 0 0; }
+  .check-bar p { flex: 1; text-align: left; }
+  .check-bar .btn { padding-inline: 20px; }
+  .check-bar .btn-bad { margin-left: auto; }
+  .check-bar .btn-main { flex: none; min-width: 190px; }
+}
+@media (min-width: 960px) {
+  .check { min-height: calc(100vh - 28px); min-height: calc(100dvh - 28px); }
+  .check-side.has-pic { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 24px; align-items: start; }
+  .check-side.is-week.has-pic { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
+  .check-pic, .is-week .check-pic { position: sticky; top: 16px; }
+  .check-view { max-height: calc(100vh - 170px); }
+  .check-main :is(button, a, input) { scroll-margin-top: 24px; }
+  .has-pic :is(.check-terms .line-main, .check-about) { grid-template-columns: minmax(0, 1fr); }
+}
+/* The subjects in one row that moves sideways: a whole list of them would push the lesson far down. */
+@media (max-width: 959px) {
+  .check-about .chips { flex-wrap: nowrap; margin: -4px -16px -4px -4px; padding: 4px 16px 4px 4px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+  .check-about .chips::-webkit-scrollbar { display: none; }
+  .check-about .chip { flex: none; }
+}
+/* The contents have no place beside a lesson that stands beside its pictures. */
+.has-pic .contents { display: none; }
+.has-pic .summary:not([hidden]) { grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 1240px) { .check .contents { max-height: calc(100vh - 140px); } }
+/* A phone held sideways has no room for a picture that stays. */
+@media (max-height: 480px) { .check-pic { position: static; } .check-view { max-height: 60vh; } .check-main :is(button, a, input) { scroll-margin-top: 20px; } }
+
+/* ---------- When it does not work, and other short questions ---------- */
+
+.reading { display: grid; justify-items: center; gap: 12px; padding: 4px 0 8px; text-align: center; }
+.reading > * { max-width: 100%; }
+.reading-sq { width: 168px; }
+.tips { display: grid; gap: 8px; padding-left: 20px; text-align: left; list-style: disc; }
+.backup-list { display: grid; gap: 10px; padding-block: 4px; }
+.backup-list li { display: flex; align-items: center; gap: 14px; font: 600 1.0625rem/1.35 var(--display); }
+
+/* ---------- While something is made (js/making.js) ----------
+   --m is one unit of the picture. It is 393 of them wide, as wide as most phones are in pixels.
+   The keyframes have plain numbers only: then the browser moves these boxes by itself, also while the device is busy reading. */
+
+.sheet.is-stage[open] { animation-name: stage; }
+@keyframes stage { from { opacity: 0; transform: translateY(36px) scale(.985); } }
+.making { --m: min(calc(100vw / 393), 1.5px, calc((92vh - 328px) / 232)); display: grid; grid-template-rows: 1fr auto auto; min-height: 100%; text-align: center; }
+.making-scene { --sheet: #fff; --sheet-line: #d3e0d8; --sheet-ink: #15332a; position: relative; isolation: isolate; min-height: calc(232 * var(--m) + 100px); background: var(--sky); color: var(--sky-ink); overflow: hidden; }
+[data-theme="dark"] .making-scene, .making-scene[data-sky="night"] { --sheet: #e4ede7; --sheet-line: #b9cbc0; }
+.making-scene .soft-hills { height: 42%; }
+.making-scene .branch-line { bottom: 13%; }
+.making-title { padding: calc(22px + env(safe-area-inset-top, 0px)) 20px 0; }
+.making-title h1 { font-size: 1.75rem; }
+.making-title p { margin-top: 5px; opacity: .8; font: 600 1rem/1.35 var(--display); overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+/* It stands behind the squirrel, with two rings of light, as on Home. */
+.making-sun { position: absolute; left: calc(50% - 99 * var(--m)); bottom: calc(13% - 4 * var(--m)); width: calc(198 * var(--m)); height: calc(198 * var(--m)); border-radius: 50%; background: var(--sun); box-shadow: 0 0 0 calc(32 * var(--m)) rgb(255 255 255 / .2), 0 0 0 calc(70 * var(--m)) rgb(255 255 255 / .16); }
+[data-theme="dark"] .making-sun, [data-sky="night"] .making-sun { box-shadow: 0 0 0 calc(32 * var(--m)) rgb(255 255 255 / .05), 0 0 0 calc(70 * var(--m)) rgb(255 255 255 / .035); }
+.making-set { position: absolute; left: calc(50% - 196.5 * var(--m)); bottom: calc(13% + 13px); width: calc(393 * var(--m)); height: 0; }
+.making-sq { position: absolute; left: calc(120 * var(--m)); bottom: calc(-7 * var(--m)); width: calc(128 * var(--m)); }
+
+/* What goes in: a file with its type, the picture itself, or a reviewer. A light runs over it. */
+.making-from, .making-to { position: absolute; bottom: 0; width: calc(84 * var(--m)); height: calc(108 * var(--m)); transform-origin: 50% 100%; }
+.making-from { left: calc(20 * var(--m)); transform: rotate(-4deg); }
+.making-sheet, .making-more, .making-to > :first-child { position: absolute; inset: 0; border-radius: calc(8 * var(--m)); background: var(--sheet); box-shadow: 0 1px 2px rgb(10 40 28 / .2), 0 calc(5 * var(--m)) calc(14 * var(--m)) rgb(10 40 28 / .18); overflow: hidden; }
+.making-more { transform: rotate(-9deg) translate(calc(-4 * var(--m)), calc(-2 * var(--m))); }
+.making-more + .making-more { transform: rotate(7deg) translate(calc(5 * var(--m)), calc(-3 * var(--m))); }
+.making-sheet { padding: calc(38 * var(--m)) calc(12 * var(--m)) 0; }
+.making-sheet > i { display: block; height: calc(4 * var(--m)); margin-bottom: calc(5 * var(--m)); border-radius: 9px; background: var(--sheet-line); }
+.making-sheet > i:nth-of-type(3n) { width: 62%; }
+.making-sheet > b { position: absolute; top: calc(12 * var(--m)); left: calc(11 * var(--m)); padding: calc(3.5 * var(--m)) calc(7 * var(--m)); border-radius: calc(5 * var(--m)); background: var(--base); color: #fff; font: 750 calc(12 * var(--m))/1 var(--display); }
+.making-sheet > img { position: absolute; inset: calc(4 * var(--m)); width: calc(100% - 8 * var(--m)); height: calc(100% - 8 * var(--m)); border-radius: calc(5 * var(--m)); object-fit: cover; }
+.is-cover .making-sheet { padding-left: calc(24 * var(--m)); }
+.is-cover .making-sheet::before { content: ""; position: absolute; inset: 0 auto 0 0; width: calc(14 * var(--m)); background: var(--base); }
+.is-cover .making-sheet > i:first-of-type { width: 74%; height: calc(9 * var(--m)); margin: calc(-20 * var(--m)) 0 calc(11 * var(--m)); background: var(--base); }
+.making-light { position: absolute; left: 0; right: 0; top: 0; height: 46%; border-bottom: calc(2 * var(--m)) solid #ee9149; background: linear-gradient(rgb(238 145 73 / 0), rgb(238 145 73 / .42)); opacity: 0; animation: making-light 1.9s ease-in-out infinite; }
+@keyframes making-light { 0% { opacity: 1; transform: translateY(-104%); } 78%, 100% { opacity: 1; transform: translateY(222%); } }
+
+/* What comes out of it. It fills up as far as the work is. */
+.making-to { right: calc(20 * var(--m)); transform: rotate(4deg); animation: making-take .72s ease-out -.54s infinite; }
+@keyframes making-take { 0%, 46%, 100% { transform: rotate(4deg); } 14% { transform: rotate(5.4deg) scale(1.03, .965); } }
+.making-to i, .making-to .icon { transition: transform .32s cubic-bezier(.3, 1.6, .5, 1), opacity .2s; }
+.making-to > .making-week { background: linear-gradient(90deg, var(--sheet-line) 1px, transparent 1px) calc(4.7 * var(--m)) 0 / calc(14.9 * var(--m)) 100%, linear-gradient(var(--sheet-line) 1px, transparent 1px) 0 calc(18.7 * var(--m)) / 100% calc(20.9 * var(--m)), var(--sheet); }
+.making-week { display: grid; grid-template: repeat(4, minmax(0, 1fr)) / repeat(5, minmax(0, 1fr)); gap: calc(2.5 * var(--m)); padding: calc(20 * var(--m)) calc(6 * var(--m)) calc(7 * var(--m)); }
+.making-week::before { content: ""; position: absolute; inset: 0 0 auto; height: calc(14 * var(--m)); background: #1d6b4d; }
+.making-week i { border-radius: calc(3 * var(--m)); background: var(--base); }
+.making-week i:not(.is-in) { transform: scale(.2); opacity: 0; }
+.making-page, .making-quiz { display: grid; align-content: start; }
+.making-to > .making-page { background: linear-gradient(#cfe1f1 1px, transparent 1px) 0 calc(8.6 * var(--m)) / 100% calc(9.6 * var(--m)), var(--sheet); }
+.making-page { grid-auto-rows: calc(9.6 * var(--m)); align-items: end; padding: calc(8 * var(--m)) calc(9 * var(--m)) 0 calc(17 * var(--m)); }
+.making-page::before { content: ""; position: absolute; inset: 0 auto 0 calc(10 * var(--m)); width: 1.5px; background: #ec9f98; }
+.making-page i { height: calc(4 * var(--m)); border-radius: calc(3 * var(--m)); background: #b4c8bc; transform-origin: 0 50%; }
+.making-page .is-title { height: calc(7 * var(--m)); background: #1d6b4d; }
+.making-page .is-mark { background: #ee9149; }
+.making-page .is-box { grid-row: span 2; height: calc(16 * var(--m)); border-radius: calc(4 * var(--m)); background: #cfe8da; }
+.making-page i:not(.is-in) { transform: scaleX(0); opacity: 0; }
+.making-quiz { gap: calc(6.4 * var(--m)); padding: calc(12 * var(--m)) calc(7 * var(--m)) 0 calc(8 * var(--m)); }
+.making-quiz > div { display: grid; grid-template-columns: calc(12 * var(--m)) minmax(0, 1fr) calc(13 * var(--m)); align-items: center; gap: calc(3 * var(--m)); height: calc(12 * var(--m)); }
+.making-quiz b { color: #7f9087; font: 700 calc(9.5 * var(--m))/1 var(--display); }
+.making-quiz i { height: calc(4.5 * var(--m)); border-radius: 9px; background: #b4c8bc; transform-origin: 0 50%; }
+.making-quiz .icon { width: calc(13 * var(--m)); height: calc(13 * var(--m)); stroke-width: 3.6; color: #cc3127; }
+.making-quiz > :not(.is-in) i { transform: scaleX(0); }
+.making-quiz > :not(.is-in) .icon { transform: scale(.2); opacity: 0; }
+.making-good { position: absolute; z-index: 1; top: calc(-13 * var(--m)); right: calc(-9 * var(--m)); display: grid; place-items: center; width: calc(34 * var(--m)); height: calc(34 * var(--m)); border-radius: 50%; background: #1c7747; color: #fff; box-shadow: 0 0 0 calc(3 * var(--m)) var(--sheet); transition: transform .34s cubic-bezier(.3, 1.8, .5, 1), opacity .15s; }
+.making-good .icon { width: 62%; height: 62%; stroke-width: 3; }
+.making:not(.is-done) .making-good { transform: scale(.2); opacity: 0; }
+
+/* The pieces go from the file to the left paw, over the head to the right one, and down to where they belong. Each of the three needs three
+   beats for it, and one beat is as long as a toss of the arms (sq-toss). So there is always one that lands in a paw when the paw goes up. */
+.making-hop { position: absolute; z-index: 2; left: calc(62 * var(--m)); bottom: calc(58 * var(--m)); width: calc(269 * var(--m)); height: 0; transition: opacity .25s; animation: making-over 2.16s linear -.54s infinite; }
+.making-hop:nth-of-type(2) { animation-delay: -1.26s; }
+.making-hop:nth-of-type(3) { animation-delay: -1.98s; }
+.making-hop i { position: absolute; left: calc(-15 * var(--m)); bottom: calc(-17 * var(--m)); display: grid; place-items: center; width: calc(30 * var(--m)); height: calc(34 * var(--m)); border: calc(2 * var(--m)) solid #fff; border-radius: calc(7 * var(--m)); background: var(--base); box-shadow: 0 calc(2 * var(--m)) calc(6 * var(--m)) rgb(10 40 28 / .28); color: #fff; font: normal 750 calc(14 * var(--m))/1 var(--display); opacity: 0; animation: making-up 2.16s ease-out infinite; animation-delay: inherit; }
+.making-hop i:empty::before { content: ""; width: 60%; height: calc(9 * var(--m)); border: solid #fff; border-width: calc(3 * var(--m)) 0; }
+.making.is-done :is(.making-hop, .making-light) { opacity: 0; animation-play-state: paused; }
+.making.is-done :is(.making-to, .making-light) { animation: none; }
+@keyframes making-over { 0% { transform: none; } 25% { transform: translateX(36.1%); } 75% { transform: translateX(63.6%); } 100% { transform: translateX(100%); } }
+@keyframes making-up {
+  0% { opacity: 0; transform: translateY(12%) rotate(-26deg) scale(.4); animation-timing-function: ease-out; }
+  5% { opacity: 1; }
+  12.5% { transform: translateY(-150%) rotate(-8deg); animation-timing-function: ease-in; }
+  25% { transform: translateY(-52%) rotate(6deg) scale(1.06, .92); animation-timing-function: cubic-bezier(.1, .7, .5, 1); }
+  50% { transform: translateY(-300%) rotate(180deg); animation-timing-function: cubic-bezier(.5, 0, .9, .3); }
+  75% { transform: translateY(-52%) rotate(354deg) scale(1.06, .92); animation-timing-function: ease-out; }
+  87.5% { transform: translateY(-150%) rotate(370deg); animation-timing-function: ease-in; }
+  95% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(12%) rotate(386deg) scale(.4); }
+}
+
+.making-words { width: 100%; max-width: 500px; margin-inline: auto; padding: 20px 24px 12px; }
+.making-words:last-child { padding-bottom: calc(34px + env(safe-area-inset-bottom, 0px)); }
+.making-far { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; margin-bottom: 10px; font-variant-numeric: tabular-nums; }
+.making-far b { color: var(--brand); font: 700 2rem/1 var(--display); }
+.making-far span { color: var(--muted); font-size: .9688rem; line-height: 1.35; text-align: right; }
+.making-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.making-steps li > span { position: relative; display: block; height: 11px; border-radius: 6px; background: var(--sunken); overflow: hidden; }
+.making-steps li > span i { display: block; height: 100%; border-radius: inherit; background: var(--brand); transition: transform .25s linear; }
+.making-steps .is-now > span::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, rgb(255 255 255 / .5), transparent); animation: shine 1.4s linear infinite; }
+.making-steps small { display: flex; align-items: center; justify-content: center; gap: 4px; margin-top: 8px; color: var(--muted); font: 600 .9063rem/1.2 var(--display); }
+.making-steps small .icon { width: 1.05em; height: 1.05em; stroke-width: 3; }
+.making-steps .is-now small { color: var(--ink); }
+.making-steps .is-over small { color: var(--good); }
+.making-note { display: flex; align-items: center; justify-content: center; gap: 7px; margin-top: 14px; color: var(--muted); font-size: .9375rem; }
+.making-note .icon { width: 1.15em; height: 1.15em; }
+.making-foot { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; min-height: 76px; padding: 8px 22px calc(22px + env(safe-area-inset-bottom, 0px)); }
+.making-foot .btn { min-width: 140px; }
+
+/* A phone held sideways: the picture on the left, the words on the right. */
+@media (max-height: 480px) and (min-aspect-ratio: 13/10) {
+  .sheet.is-stage { max-width: none; height: 100%; max-height: none; border-radius: 0; }
+  .making { --m: min(calc(48vw / 393), calc((100vh - 90px) / 232)); grid-template-columns: 48vw minmax(0, 1fr); grid-template-rows: 1fr auto auto 1fr; }
+  .making-scene { grid-row: 1 / -1; min-height: 0; }
+  .making-title { padding-top: 14px; }
+  .making-title h1 { font-size: 1.5rem; }
+  .making-words { grid-row: 2; grid-column: 2; }
+  .making-foot { grid-row: 3; grid-column: 2; }
+}

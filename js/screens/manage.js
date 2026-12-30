@@ -5,7 +5,8 @@
   const { html, icon } = Isk;
 
   const count = (n) => Isk.plural(n, 'class', 'classes');
-  const facts = (c) => html`<small><span>${Isk.dayList(c.days)} · <span class="nowrap">${Isk.shortRange(c.start, c.end)}</span>${c.room && ` · ${c.room}`}</span></small>`;
+  const classActs = (c, className) => Isk.acts({ id: c.id, name: className ? Isk.whichClass(c) : Isk.className(c) }, { edit: 'editClass', archive: 'archiveClass', remove: 'removeClass' }, className);
+  const facts = (c) => html`<small>${[Isk.dayList(c.days), Isk.shortRange(c.start, c.end), c.room].filter(Boolean).map((text) => html`<span>${text}</span>`)}</small>`;
   const date = (at) => new Date(at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
 
   /* ------------------------------------------------------------------ */
@@ -26,11 +27,7 @@
           ${code && html`<li>${icon('book')}<span><span class="sr">Subject code: </span>${code}</span></li>`}</ul>`}
       </div>
       ${c.check && html`<div class="note-warn note-ask"><p>This one was hard to read in your picture. Is it right?</p><button type="button" class="btn btn-small" data-do="classRight" data-id="${id}">${icon('check')}Yes</button></div>`}
-      <div class="acts">
-        <button type="button" data-do="editClass" data-id="${id}">${icon('edit')}Edit</button>
-        <button type="button" data-do="archiveClass" data-id="${id}">${icon('archive')}Archive</button>
-        <button type="button" class="is-bad" data-do="removeClass" data-id="${id}">${icon('trash')}Delete</button>
-      </div>`);
+      ${classActs(c)}`);
   }
 
   const closed = () => { if (document.getElementById('sheet').open) Isk.closeSheet(); };
@@ -78,21 +75,21 @@
                 const name = Isk.className(c);
                 return html`<li data-key="${c.id}"><div class="line"><span class="dot" data-c="${Isk.subject(c.subjectId).color}"></span>
                   <button type="button" class="line-main" data-do="showClass" data-id="${c.id}"><strong>${name}${c.check && html`<span class="check-mark" title="Hard to read in the picture">?</span>`}</strong>${facts(c)}</button>
-                  <span class="line-acts"><button type="button" class="icon-btn" data-do="archiveClass" data-id="${c.id}" aria-label="Archive ${name}" title="Archive">${icon('archive')}</button><button type="button" class="icon-btn" data-do="removeClass" data-id="${c.id}" aria-label="Delete ${name}" title="Delete">${icon('trash')}</button></span></div></li>`;
+                  ${classActs(c, 'in-row')}</div></li>`;
               })}</ul>` : html`<p class="quiet">There are no classes on it right now.</p>`}
             <button type="button" class="link" data-do="addClass">${icon('plus')}Add a class</button>
           </section>
           <div class="manage-side">
             <section class="card" data-key="new">
               <h2>${classes.length > 0 ? 'New term, or more classes?' : 'Upload your schedule'}</h2>
-              <p>${classes.length > 0 ? 'Upload the picture. I will ask if the classes you have now should stay or go to the archive.' : 'A screenshot, a photo or a PDF is enough. I build your week from it.'}</p>
+              <p>${classes.length > 0 ? 'Upload the picture. Before it is saved, you choose if the classes you have now stay or go to the archive.' : 'A screenshot, a photo or a PDF is enough. I build your week from it.'}</p>
               ${Isk.uploadButton('schedule', 'Upload schedule')}
             </section>
             <section class="card" data-key="archive">
               <div class="section-head"><h2>Archived</h2></div>
               ${archive.length > 0 ? html`<ul class="lines">${archive.map((a) => html`<li data-key="${a.id}"><div class="line">
                   <button type="button" class="line-main" data-do="openArchived" data-id="${a.id}"><strong>${a.name || 'Schedule'}</strong>${a.classes.length > 1 ? html`<small>${count(a.classes.length)}: ${subjectsOf(a.classes)}</small>` : facts(a.classes[0])}</button>
-                  <span class="line-acts"><button type="button" class="btn btn-small" data-do="restoreArchived" data-id="${a.id}">Restore</button><button type="button" class="icon-btn" data-do="deleteArchived" data-id="${a.id}" aria-label="Delete ${a.name || 'this schedule'}" title="Delete">${icon('trash')}</button></span></div></li>`)}</ul>`
+                  ${Isk.acts({ id: a.id, name: a.name || 'this schedule' }, { restore: 'restoreArchived', remove: 'deleteArchived' }, 'in-row')}</div></li>`)}</ul>`
                 : html`<p class="quiet">Nothing here yet. Archiving puts classes away without losing them, for example when a term ends.</p>`}
             </section>
           </div>

@@ -68,6 +68,7 @@
     }
     return drawn.get(lesson);
   }
+  Isk.summaryOf = summary;
 
   /* ------------------------------------------------------------------ */
   /* The key terms                                                       */
@@ -115,17 +116,15 @@
     render({ id }) {
       const r = Isk.find('reviewers', id), lesson = Isk.lesson(r), any = lesson.terms > 0, show = any ? part : 'summary';
       return html`
-        <div class="crumb-row"><a class="crumb" href="#/reviewers">${icon('back')}Reviewers</a>
-          <span><a class="icon-btn" href="#/reviewers/${id}/edit" aria-label="Edit" title="Edit">${icon('edit')}</a><button type="button" class="icon-btn" data-do="reviewerMenu" data-id="${id}" aria-label="More" title="More">${icon('more')}</button></span></div>
-        ${!r.archived && Isk.uploadNote('lesson', id)}
+        <a class="crumb" href="#/reviewers">${icon('back')}Reviewers</a>
         ${r.archived && html`<section class="notice" data-key="archived"><p>This reviewer is archived.</p><button type="button" class="btn btn-small" data-do="restoreReviewer" data-id="${id}">${icon('restore')}Restore</button></section>`}
         <article class="reviewer" data-key="reviewer" data-c="${r.subjectId ? Isk.subject(r.subjectId).color : 'leaf'}">
           <header class="cover ${!lesson.topics.length && 'is-empty'}">
             <div class="cover-top">${Isk.tag(r.subjectId)}<h1 tabindex="-1">${nameOf(r)}</h1>${r.from && html`<p class="cover-from">From ${r.from}</p>`}
               ${lesson.topics.length > 0 && html`<ul class="facts">${facts(lesson)}</ul>`}
               <div class="cover-sq" aria-hidden="true">${Isk.mascot('read')}</div></div>
-            ${any && html`<div class="cover-foot">${Isk.progress(r.cards)}
-              <div class="row"><button type="button" class="btn btn-main" data-do="quizMe" data-id="${id}">${icon('quiz')}Quiz me</button><a class="btn" href="#/reviewers/${id}/cards">${icon('cards')}Flashcards</a></div></div>`}
+            ${any && html`<div class="cover-foot">${Isk.progress(r.cards)}<a class="btn btn-main" href="#/reviewers/${id}/cards">${icon('cards')}Flashcards</a></div>`}
+            ${Isk.reviewerActs(r, 'is-bar', 'print')}
           </header>
           ${any && Isk.segmented('What to show', [['summary', 'Summary'], ['terms', 'Key terms']], show, 'readerPart')}
           ${lesson.topics.length > 0 ? html`<div class="part summary" ${show !== 'summary' && 'hidden'}>${summary(lesson, r)}</div>`
@@ -133,14 +132,16 @@
           ${any && html`<div class="part" ${show !== 'terms' && 'hidden'}>${keyTerms(lesson.topics)}</div>`}
         </article>`;
     },
-    mounted(p, main, entered) {
-      const list = main.querySelector('.contents');
-      if (list && entered) list.open = beside.matches;
-      // A table that is wider than the screen can be scrolled with the keyboard too.
-      main.querySelectorAll('.table-box').forEach((box) => { if (box.scrollWidth > box.clientWidth) box.tabIndex = 0; });
-      here();
-    },
+    mounted: (p, main) => Isk.startSummary(main),
   });
+
+  Isk.startSummary = function (main) {
+    const list = main.querySelector('.contents');
+    if (list && !list.ready) { list.ready = true; list.open = beside.matches; }
+    // A table that is wider than the screen can be scrolled with the keyboard too.
+    main.querySelectorAll('.table-box').forEach((box) => { if (box.scrollWidth > box.clientWidth) box.tabIndex = 0; });
+    here();
+  };
 
   /* ---------- The contents beside the lesson show where you are ---------- */
 
@@ -180,10 +181,9 @@
     },
     cover() { covered = !covered; seen = new Set(); Isk.render(); },
     peek(el) { seen.add(el.dataset.id); Isk.render(); },
-    print() { Isk.closeSheet(); window.print(); },
+    print: () => window.print(),
     shareReviewer(el) {
       const r = Isk.find('reviewers', el.dataset.id);
-      Isk.closeSheet();
       Isk.shareText(r.title || 'Reviewer', Isk.reviewerText(r), 'Paste notes');
     },
   });

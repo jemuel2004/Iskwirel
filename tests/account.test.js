@@ -151,6 +151,20 @@ test('signing up takes the work on this device along, and it is the same on the 
   assert.deepEqual(server.sent, [['GET', '/head/rev', 0]], 'a look costs one tiny question');
 });
 
+test('what was read from a file and is not saved yet stays on its device', async () => {
+  const server = firebase(), phone = device(server), draft = { id: 'd', kind: 'lesson', reviewers: [{ id: 'n', title: 'Not saved yet', cards: [{ id: 'k', term: 'Secret term', meaning: 'x' }] }] };
+  phone.state = phone.cleanState({ ...full(phone), draft });
+  await phone.enter(await phone.signUp(...ana), { take: true });
+  assert.ok(!JSON.stringify([...server.data.values()]).includes('Secret term'));
+  const laptop = device(server);
+  laptop.state = laptop.cleanState({ draft: { ...draft, id: 'e' } });
+  await laptop.enter(await laptop.logIn(...ana));
+  phone.update((s) => { s.name = 'Ana C.'; });
+  await phone.saveOnline(true);
+  await laptop.saveOnline(true);
+  assert.deepEqual([phone, laptop].map((one) => [one.state.name, one.state.draft && one.state.draft.id]), [['Ana C.', 'd'], ['Ana C.', 'e']], 'each still has its own');
+});
+
 test('a change travels alone, and arrives on the other device', async () => {
   const { server, phone, laptop } = await two();
   server.sent.length = 0;

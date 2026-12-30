@@ -124,7 +124,7 @@ test('nothing of a reviewer is lost in its summary', () => {
 test('the list of reviewers counts the same topics as the lesson shows', () => {
   const some = [CELL, ...Isk.sampleData('Ana').reviewers, { cards: [], notes: '' }, { cards: [], notes: 'Only a few words' }, { cards: CELL.cards, notes: '' },
     { cards: cards(['A', 'the first letter']), notes: '# Empty heading\n# Another' }, { cards: cards(['A', 'the first letter', 'Letters']), notes: '# LETTERS\nThere are 26 letters in the English alphabet.' }];
-  for (const reviewer of some) assert.equal(Isk.topicsIn(reviewer), Isk.lesson(reviewer).topics.length, reviewer.title || reviewer.notes);
+  for (const reviewer of some) assert.deepEqual(Isk.topicsIn(reviewer), Isk.lesson(reviewer).topics.map(({ title, cards }) => ({ title, cards })), reviewer.title || reviewer.notes);
 });
 
 test('a reviewer without cards or without notes is still a lesson', () => {
@@ -230,6 +230,6 @@ test('talk that teaches nothing is left out', () => {
   assert.deepEqual(shape({ cards: [], notes: '# Processes\nWe will learn more about them in the next chapter. Figure 4 shows a process. A process is a running program.' }), [['text', 'A process is a running program.']]);
   // A slide with nothing else is no topic, and the list of reviewers counts the same topics.
   const idle = { cards: [], notes: '# Hello\nWelcome to the first lesson!\nIn this lesson we will talk about computers.\n\n# Processes\nA process is a running program.' };
-  assert.deepEqual([Isk.lesson(idle).topics.map((t) => t.title), Isk.topicsIn(idle)], [['Processes'], 1]);
+  assert.deepEqual([Isk.lesson(idle).topics.map((t) => t.title), Isk.topicsIn(idle).length], [['Processes'], 1]);
   assert.match(wordsOf(Isk.lesson({ cards: [], notes: '# Hello\nWelcome to the first lesson!\nIn this lesson we will talk about computers.' })), /Welcome.*computers/, 'better than an empty page');
 });

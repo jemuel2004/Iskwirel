@@ -1,4 +1,5 @@
-/* Fixing a reviewer by hand. It saves by itself as you type. */
+/* Fixing a reviewer by hand. It saves by itself as you type. One that was read from a file and is not saved yet can be
+   fixed here as well: then "Done" leads back to js/screens/check.js, where its title and its subject are. */
 (function (Isk) {
   'use strict';
   const { html, icon } = Isk;
@@ -21,36 +22,40 @@
   let editing = null;
   /** The example of js/life.js that the summary shows with a card: it stands in the box already. */
   let offered = new Map();
-  const edited = () => Isk.find('reviewers', editing);
+  const reviewerAt = (id) => Isk.find('reviewers', id) || Isk.draftReviewer(id);
+  const edited = () => reviewerAt(editing);
   const touch = (change) => Isk.updateQuietly(() => { const r = edited(); change(r); r.updatedAt = Date.now(); });
   const focusOn = (cardId, field) => {
     const el = document.querySelector(`[data-card="${cardId}"][data-field="${field}"]`);
     if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); }
   };
 
+  let near = ''; // the card to begin with
+  Isk.editNear = (cardId) => { near = cardId; };
+
   Isk.view('reviewerEdit', {
     title: 'Edit reviewer',
     tab: 'reviewers',
-    exists: (p) => Isk.find('reviewers', p.id),
+    exists: (p) => reviewerAt(p.id),
     entered(p) { editing = p.id; subjectText = Isk.subject(edited().subjectId).name; before = headings(edited()); if (!edited().cards.length) edited().cards.push(blankCard()); },
     left(p) {
-      const r = Isk.find('reviewers', p.id);
+      const r = reviewerAt(p.id);
       if (!r) return;
-      if (isBlank(r)) { Isk.updateQuietly((s) => { s.reviewers = s.reviewers.filter((x) => x !== r); }); return; }
+      if (isBlank(r) && !Isk.draftReviewer(p.id)) { Isk.updateQuietly((s) => { s.reviewers = s.reviewers.filter((x) => x !== r); }); return; }
       Isk.updateQuietly(() => { followHeadings(r); r.cards = r.cards.filter((c) => c.term.trim() || c.meaning.trim()); });
     },
     render({ id }) {
-      const r = Isk.find('reviewers', id), topics = r.cards.some((c) => c.topic), real = Isk.inRealLife(Isk.lesson(r), r);
+      const r = reviewerAt(id), waits = Boolean(Isk.draftReviewer(id)), back = waits ? '#/check' : `#/reviewers/${id}`, topics = r.cards.some((c) => c.topic), real = Isk.inRealLife(Isk.lesson(r), r);
       offered = new Map(r.cards.map((c) => [c.id, real.ours(c)]));
       const life = (c, i) => offered.get(c.id) !== null && html`<label class="life-field"><span>In real life</span><textarea data-card="${c.id}" data-field="life" data-input="cardLife" data-change="cardLifeLeft" rows="1" maxlength="500" placeholder="An example from real life" aria-label="In real life ${i + 1}">${c.life ?? offered.get(c.id)}</textarea></label>`;
       return html`
-        <div class="edit-bar"><a class="crumb" href="#/reviewers/${id}">${icon('back')}Back</a><span class="quiet">Autosaves</span><a class="btn btn-main" href="#/reviewers/${id}">Done</a></div>
-        <h1 class="sr" tabindex="-1">Edit reviewer</h1>
+        <div class="edit-bar"><a class="crumb" href="${back}">${icon('back')}Back</a><span class="quiet">${waits ? 'Not saved yet' : 'Autosaves'}</span><a class="btn btn-main" href="${back}">Done</a></div>
+        <h1 class="${waits ? 'page-title' : 'sr'}" tabindex="-1">${waits ? Isk.nameOf(r) : 'Edit reviewer'}</h1>
         <div class="editor">
-          <div class="field"><label class="sr" for="r-title">Title</label><input id="r-title" class="title-input" data-input="reviewerTitle" value="${r.title}" maxlength="120" placeholder="Title, e.g. Cell Biology, Chapter 3" autocomplete="off"></div>
-          ${Isk.subjectPicker({ value: subjectText, input: 'reviewerSubject', pick: 'reviewerPick' })}
+          ${!waits && html`<div class="field"><label class="sr" for="r-title">Title</label><input id="r-title" class="title-input" data-input="reviewerTitle" value="${r.title}" maxlength="120" placeholder="Title, e.g. Cell Biology, Chapter 3" autocomplete="off"></div>
+            ${Isk.subjectPicker({ value: subjectText, input: 'reviewerSubject', pick: 'reviewerPick' })}`}
           <section>
-            <div class="section-head"><h2>Key terms</h2><button type="button" class="btn btn-small" data-do="pasteNotes" data-id="${id}">${icon('paste')}Paste notes</button></div>
+            <div class="section-head"><h2>Key terms</h2>${!waits && html`<button type="button" class="btn btn-small" data-do="pasteNotes" data-id="${id}">${icon('paste')}Paste notes</button>`}</div>
             <p class="hint">Press Enter to jump to the next box. For a list to memorize, separate the items with semicolons: <em>Luzon; Visayas; Mindanao</em></p>
             <ol class="rows">${r.cards.map((c, i) => html`
               ${topics && (!i || c.topic !== r.cards[i - 1].topic) && html`<li class="topic-row" data-key="topic-${c.id}"><input data-change="topicName" data-card="${c.id}" value="${c.topic || ''}" maxlength="120" placeholder="Topic" aria-label="Name of this topic" autocomplete="off"></li>`}
@@ -70,7 +75,11 @@
     },
     mounted(p, main, entered) {
       Isk.fit([...main.querySelectorAll('textarea')]);
-      if (entered && !edited().title && matchMedia('(pointer: fine)').matches) document.getElementById('r-title').focus();
+      const title = document.getElementById('r-title');
+      if (entered && title && !title.value && matchMedia('(pointer: fine)').matches) title.focus();
+      const row = entered && near && (main.querySelector(`[data-key="topic-${near}"]`) || main.querySelector(`[data-key="${near}"]`));
+      if (row) setTimeout(() => row.scrollIntoView());
+      near = '';
     },
   });
 
@@ -153,7 +162,7 @@
       });
       const ids = new Set(added.map((c) => c.id)), reviewerId = editing;
       Isk.toast(`${Isk.plural(added.length, 'term')} added.`, { undo: () => Isk.update(() => {
-        const r = Isk.find('reviewers', reviewerId);
+        const r = reviewerAt(reviewerId);
         r.cards = r.cards.filter((c) => !ids.has(c.id));
         if (!r.cards.length) r.cards.push(blankCard());
       }) });

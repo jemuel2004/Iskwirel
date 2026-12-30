@@ -29,6 +29,8 @@
   --acorn: #ee9149;       /* the squirrel's orange */
   --acorn-soft: #fdeddd;
   --on-acorn: #2f1604;
+  --line-edge: #c6d6cc;   /* the lower edges of the buttons */
+  --brand-edge: #114733;
   --good: #1c7747;
   --good-soft: #dcf2e4;
   --bad: #b2372d;
@@ -61,6 +63,8 @@
   --on-brand: #08201a;
   --acorn: #f2a05e;
   --acorn-soft: #43301f;
+  --line-edge: #0b1712;
+  --brand-edge: #358f66;
   --good: #74d39f;
   --good-soft: #1d4433;
   --bad: #f29a90;
@@ -112,7 +116,6 @@ h1:focus, main:focus { outline: none; }
 :focus-visible { outline: 3px solid var(--acorn); outline-offset: 2px; }
 .sheet:focus-visible { outline: 0; }
 
-.nowrap { white-space: nowrap; }
 .sr { position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
 .icon { width: 1.375em; height: 1.375em; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .quiet { color: var(--muted); }
@@ -121,27 +124,27 @@ h1:focus, main:focus { outline: none; }
 .center { text-align: center; }
 .optional { color: var(--muted); font-weight: 400; font-size: .875rem; }
 .spring { flex: 1; }
-@media (max-width: 759px) {
-  .only-wide { display: none !important; }
-  .wide-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-}
+@media (max-width: 759px) { .only-wide { display: none !important; } }
 /* Keyboard hints, for people who have one. */
 @media (max-width: 759px), (hover: none) { .only-keys { display: none !important; } }
 .print-only { display: none; }
 
-/* ---------- Buttons ---------- */
+/* ---------- Buttons ----------
+   A button has an edge below, like a key. Pressing it pushes the key down. */
 
 .btn {
+  --edge: var(--line-edge);
   display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-  min-height: 44px; padding: 9px 18px; border-radius: 12px;
-  background: var(--surface); border: 1.5px solid var(--line); color: var(--ink);
+  min-height: 44px; padding: 8px 18px; border-radius: 13px;
+  background: var(--surface); border: 1.5px solid var(--line); color: var(--ink); box-shadow: 0 2px 0 var(--edge);
   font: 600 1rem/1.2 var(--display); text-align: center; text-decoration: none; cursor: pointer;
-  transition: background-color .15s, border-color .15s, transform .12s;
+  transition: background-color .15s, border-color .15s, box-shadow .1s, transform .1s;
 }
-.btn:active { transform: scale(.97); }
+.btn:active { transform: translateY(2px); box-shadow: 0 0 0 var(--edge); }
 .btn:disabled { opacity: .45; pointer-events: none; }
-.btn-main { background: var(--brand); border-color: var(--brand); color: var(--on-brand); }
-.btn-quiet { background: transparent; border-color: transparent; color: var(--brand); }
+.btn-main { --edge: var(--brand-edge); background: var(--brand); border-color: var(--brand); color: var(--on-brand); }
+.btn-quiet { background: transparent; border-color: transparent; color: var(--brand); box-shadow: none; }
+.btn-quiet:active { box-shadow: none; }
 .btn-bad { color: var(--bad); }
 .btn-small { min-height: 40px; padding: 7px 14px; font-size: .9375rem; border-radius: 10px; }
 .btn-big { min-height: 52px; font-size: 1.0625rem; }
@@ -149,6 +152,23 @@ h1:focus, main:focus { outline: none; }
 label.btn:focus-within { outline: 3px solid var(--acorn); outline-offset: 2px; }
 
 .icon-btn { display: inline-grid; place-items: center; width: 44px; height: 44px; flex: none; border-radius: 12px; color: var(--muted); transition: background-color .15s, color .15s; }
+/* What can be done with one thing (Isk.acts): a picture above its word. */
+.acts { display: flex; gap: 8px; }
+.act { position: relative; flex: 1 1 0; min-width: 0; display: grid; justify-items: center; align-content: center; gap: 5px; min-height: 64px; padding: 9px 4px 8px; border-radius: 14px; background: var(--bg); color: var(--ink); font: 600 .9375rem/1.2 var(--display); text-align: center; transition: background-color .15s, color .15s, transform .1s; }
+.act:active { transform: scale(.94); }
+.act .icon { width: 22px; height: 22px; color: var(--brand); }
+.act:is(.act-remove, .act-drop), .act:is(.act-remove, .act-drop) .icon { color: var(--bad); }
+/* Below a reviewer they are quieter, because studying comes first. */
+.is-bar { gap: 2px; padding: 6px 8px 8px; border-top: 1px solid var(--line); }
+.is-bar .act { min-height: 52px; gap: 4px; padding: 7px 2px 6px; background: none; font-size: .8438rem; }
+.is-bar .act:not(.act-remove) { color: var(--muted); }
+.is-bar .act .icon { width: 20px; height: 20px; }
+/* In a line of a list there is room for the picture only. */
+.in-row { flex: none; gap: 6px; }
+.in-row .act { flex: none; width: 42px; min-height: 42px; padding: 0; border-radius: 12px; }
+.in-row .act .icon { width: 20px; height: 20px; }
+.in-row .act:not(.act-restore) span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.in-row .act-restore { display: flex; align-items: center; justify-content: center; width: auto; padding: 0 13px 0 10px; }
 .link { min-height: 40px; display: inline-flex; align-items: center; gap: 6px; color: var(--brand); font: 600 .9375rem/1.2 var(--display); text-decoration: none; }
 /* The room above and below is for the finger; it does not move the lines apart. */
 .text-link { padding-block: 5px; margin-block: -5px; color: var(--brand); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
@@ -193,6 +213,10 @@ input[type="search"]::-webkit-search-cancel-button { cursor: pointer; }
 .bar { height: 8px; flex: 1; border-radius: 4px; background: var(--sunken); overflow: hidden; }
 .bar span { display: block; height: 100%; border-radius: 4px; background: var(--brand); transition: width .35s cubic-bezier(.3, .7, .4, 1); }
 .bar .is-low { background: var(--acorn); }
+/* A light runs over the bar, so it is clear that work goes on. */
+.bar.is-busy span { position: relative; overflow: hidden; }
+.bar.is-busy span::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, rgb(255 255 255 / .45), transparent); animation: shine 1.4s linear infinite; }
+@keyframes shine { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
 .mastery { display: flex; align-items: center; gap: 12px; }
 .mastery-text { flex: none; color: var(--muted); font-size: .875rem; }
 
@@ -208,9 +232,8 @@ input[type="search"]::-webkit-search-cancel-button { cursor: pointer; }
 .line-main { flex: 1; min-width: 0; display: grid; gap: 2px; text-decoration: none; overflow-wrap: anywhere; }
 .line-main strong { font: 600 1.0625rem/1.3 var(--display); }
 .line-main small { display: flex; flex-wrap: wrap; gap: 2px 10px; align-items: center; color: var(--muted); }
-.line-side { color: var(--muted); font-size: .875rem; }
-.line.is-over strong { color: var(--muted); }
-.line.is-over .dot { opacity: .45; }
+.is-over strong { color: var(--muted); }
+.is-over .dot { opacity: .45; }
 .late { color: var(--bad); font-weight: 600; }
 
 .empty { display: grid; justify-items: center; gap: 10px; padding: 36px 16px 44px; text-align: center; }
@@ -296,6 +319,7 @@ body.is-focus main { padding-bottom: 32px; }
 
 .sheet { width: 100%; max-width: 560px; max-height: min(92vh, 880px); max-height: min(92dvh, 880px); margin: auto; padding: 0; border: 0; border-radius: 22px; background: var(--surface); color: inherit; box-shadow: var(--lift); overflow: auto; overscroll-behavior: contain; }
 .sheet.is-wide { max-width: 1040px; }
+.sheet.is-stage { max-width: 620px; border-radius: 26px; }
 .sheet::backdrop { background: rgb(8 26 19 / .5); }
 .sheet[open] { animation: rise .24s cubic-bezier(.2, .8, .3, 1); }
 .sheet[open]::backdrop { animation: fade .2s; }
@@ -334,6 +358,7 @@ body.is-focus main { padding-bottom: 32px; }
 
 @media (max-width: 640px) {
   .sheet { margin: auto 0 0; max-width: none; border-radius: 22px 22px 0 0; }
+  .sheet.is-stage { max-width: none; height: 100%; max-height: none; border-radius: 0; }
   .sheet-foot .btn { flex: 1 1 auto; margin: 0; }
 }
 
@@ -354,10 +379,14 @@ body.is-focus #toasts { bottom: 24px; }
 
 @media (hover: hover) {
   .btn:hover { border-color: var(--brand); }
-  .btn-main:hover { background: color-mix(in srgb, var(--brand) 88%, var(--ink)); }
+  .btn-main:hover { background: color-mix(in srgb, var(--brand) 88%, var(--ink)); border-color: transparent; }
   .btn-quiet:hover { background: var(--brand-soft); border-color: transparent; }
   .btn-bad:hover { border-color: var(--bad); background: var(--bad-soft); }
   .icon-btn:hover { background: var(--sunken); color: var(--ink); }
+  .act:hover, .is-bar .act:hover { background: var(--brand-soft); color: var(--ink); }
+  .act:is(.act-remove, .act-drop):hover { background: var(--bad-soft); color: var(--bad); }
+  /* The word of a small one appears above it. */
+  .in-row .act:not(.act-restore):is(:hover, :focus-visible) span { z-index: 6; bottom: calc(100% + 7px); left: 50%; width: auto; height: auto; padding: 5px 10px; border-radius: 8px; clip-path: none; transform: translateX(-50%); background: var(--ink); color: var(--bg); font-size: .875rem; white-space: nowrap; pointer-events: none; animation: fade .15s .3s backwards; }
   .link:hover { text-decoration: underline; text-underline-offset: 3px; }
   input:not([type="checkbox"], [type="file"], :focus):hover, textarea:not(:focus):hover { border-color: color-mix(in srgb, var(--brand) 45%, var(--line)); }
   .chip:hover { border-color: var(--brand); }

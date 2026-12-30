@@ -1,4 +1,4 @@
-/* Home: what is now and next, the first steps, and what to study. */
+/* Home: a greeting under the sky of this hour, then today's classes, the first steps, and what to study. */
 (function (Isk) {
   'use strict';
   const { html, icon } = Isk;
@@ -19,40 +19,28 @@
       Isk.say(runner, `Nice to meet you, ${name}!`, 3600);
     },
     lookAround() {
-      const { settings, noAccount } = Isk.state;
-      Isk.update((s) => { Isk.state = Isk.cleanState({ ...Isk.sampleData(s.name), settings, noAccount }); });
+      const { settings, noAccount, draft } = Isk.state;
+      Isk.update((s) => { Isk.state = Isk.cleanState({ ...Isk.sampleData(s.name), settings, noAccount, draft }); });
       scrollTo(0, 0);
     },
-    clearSample: () => Isk.replaceAll(Isk.freshStart(), 'Sample data cleared. This is your fresh start.'),
+    clearSample: () => Isk.replaceAll({ ...Isk.freshStart(), draft: Isk.state.draft }, 'Sample data cleared. This is your fresh start.'),
     hideSetup: () => Isk.update((s) => { s.setupHidden = true; }),
     noAccount: () => Isk.update((s) => { s.noAccount = true; }),
   });
 
   /* ------------------------------------------------------------------ */
-  /* Home                                                                */
+  /* The header: a greeting, and one short line. The rest is in the cards */
   /* ------------------------------------------------------------------ */
 
   /** Keeps "7:00" and "AM" on the same line. */
   const clock = (hhmm) => Isk.time(hhmm).replace(' ', '\u00a0');
 
-  /** One sentence that answers "what now?" */
-  function summary(todays, status, now) {
-    const { classes } = Isk.state;
-    const name = (c) => Isk.subject(c.subjectId).name || 'your class';
-    const at = (c) => (c.room ? ` in ${c.room}` : '');
-    if (!classes.length) return 'Upload your schedule and I will keep track of what comes next.';
-    if (status.current) {
-      const then = status.next ? ` Then ${name(status.next)} at ${clock(status.next.start)}.` : ' It is your last class today.';
-      return `${name(status.current)} is on until ${clock(status.current.end)}${at(status.current)}.${then}`;
-    }
-    if (status.next) {
-      return `Next is ${name(status.next)} at ${clock(status.next.start)}${at(status.next)}, in ${Isk.duration(Isk.mins(status.next.start) - minuteOf(now))}.`;
-    }
-    const later = Isk.nextClassAfterToday(classes, now);
-    const start = todays.length ? 'You are done with classes for today.' : 'No classes today.';
-    if (!later) return start;
-    const when = Isk.daysBetween(now, later.date) === 1 ? 'tomorrow' : `on ${Isk.DAYS[later.date.getDay()]}`;
-    return `${start} Next is ${name(later.cls)} ${when} at ${clock(later.cls.start)}.`;
+  /** The day in a few words. It has to fit beside the squirrel on a phone, in one line. */
+  function inShort(todays, status) {
+    if (!Isk.state.classes.length) return 'Let’s set up your week.';
+    if (status.current) return `In class until ${clock(status.current.end)}`;
+    if (status.next) return Isk.mins(todays[0].start) === Isk.mins(status.next.start) ? `${Isk.plural(todays.length, 'class', 'classes')} today` : `Next class at ${clock(status.next.start)}`;
+    return todays.length ? 'No more classes today' : 'No classes today';
   }
 
   function restingPose(todays, status, now) {
@@ -62,42 +50,24 @@
     return 'idle';
   }
 
+  const STARS = [[56, 13, 2], [63, 38, 1.5], [70, 9, 1.5], [77, 24, 1.5], [97, 36, 2]];
+
   function scene(now, todays, status) {
-    const minute = minuteOf(now);
-    const from = Math.min(7 * 60, ...todays.map((c) => Isk.mins(c.start)));
-    const to = Math.max(18 * 60, ...todays.map((c) => Isk.mins(c.end)));
-    const spot = (m) => (Math.min(to, Math.max(from, m)) - from) / (to - from) * 100;
-    const at = spot(minute);
-    const name = Isk.state.name;
+    const { name } = Isk.state, sky = Isk.sky(now);
     return html`
-      <section class="scene ${at > 52 && 'is-late'}" data-sky="${Isk.sky(now)}">
-        <span class="sun" aria-hidden="true"></span>
-        ${Isk.scenery}
-        <span class="leaf leaf-1" aria-hidden="true"></span><span class="leaf leaf-2" aria-hidden="true"></span>
+      <header class="scene" data-sky="${sky}">
+        <div class="scene-back" aria-hidden="true"><span class="scene-stars">${STARS.map(([x, y, size]) => html`<i style="left:${x}%;top:${y}%;width:${size * 2}px;height:${size * 2}px"></i>`)}</span><span class="scene-sun"></span>${Isk.hills}</div>
         <div class="scene-text">
           <p class="scene-date">${now.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}</p>
-          <h1 tabindex="-1">${greeting(now)}${name && `, ${name}`}!</h1>
-          <p>${summary(todays, status, now)}</p>
+          <h1 tabindex="-1" class="${name.length > 14 && 'is-long'}">${name ? html`<span>${greeting(now)}, </span>${name}!` : `${greeting(now)}!`}</h1>
+          <p class="scene-now">${inShort(todays, status)}</p>
+        </div>
+        <div class="runner" id="home-runner">
+          ${Isk.bubble}
+          <button type="button" class="poke" data-do="poke" data-rest="${restingPose(todays, status, now)}" aria-label="Tip from Iskwirrel">${Isk.mascot('idle')}</button>
         </div>
         <a class="icon-btn scene-settings" href="#/settings" aria-label="Settings">${icon('settings')}</a>
-        <div class="day">
-          <div class="branch-line" aria-hidden="true">${Isk.branch}</div>
-          <div class="day-axis">
-            ${todays.map((c) => {
-              const left = spot(Isk.mins(c.start));
-              const subject = Isk.subject(c.subjectId);
-              const over = Isk.mins(c.end) <= minute;
-              return html`<button type="button" class="band ${over && 'is-over'} ${c === status.current && 'is-on'}" data-c="${subject.color}" data-key="band-${c.id}" data-do="showClass" data-id="${c.id}"
-                style="left:${left.toFixed(2)}%;width:${(spot(Isk.mins(c.end)) - left).toFixed(2)}%" >
-                <span class="band-name">${subject.name || 'Class'}</span><span class="band-time">${Isk.time(c.start).replace(':00', '')}</span><span class="sr">to ${Isk.time(c.end)}</span></button>`;
-            })}
-            <div class="runner" id="home-runner" style="--at:${at.toFixed(2)}%">
-              ${Isk.bubble}
-              <button type="button" class="poke" data-do="poke" data-rest="${restingPose(todays, status, now)}" aria-label="Tip from Iskwirrel">${Isk.mascot('idle')}</button>
-            </div>
-          </div>
-        </div>
-      </section>`;
+      </header>`;
   }
 
   function setup() {
@@ -105,7 +75,7 @@
     const steps = [
       { done: classes.length || archive.length, title: 'Upload your schedule', text: 'A screenshot or photo is enough. I will turn it into your weekly calendar.', action: Isk.uploadButton('schedule', 'Upload schedule') },
       { done: reviewers.length, title: 'Upload a lesson', text: 'PDF, PowerPoint, Word or photos of the pages. I will make a reviewer from it.', action: Isk.uploadButton('lesson', 'Upload a file') },
-      { done: attempts.length, title: 'Quiz yourself', text: 'Your reviewer turns into a quiz in one tap.', action: ready && html`<button type="button" class="btn btn-main" data-do="quizMe" data-id="${ready.id}">Quiz me</button>` },
+      { done: attempts.length, title: 'Quiz yourself', text: 'Your reviewer turns into a quiz in one tap.', action: ready && html`<button type="button" class="btn btn-main" data-do="quizMe" data-id="${ready.id}">${icon('quiz')}Start a quiz</button>` },
     ];
     const next = steps.findIndex((s) => !s.done);
     if (Isk.state.setupHidden || next < 0) return null;
@@ -123,20 +93,38 @@
       </section>`;
   }
 
-  function today(todays, status, minute) {
-    if (!Isk.state.classes.length) return null;
+  /* ------------------------------------------------------------------ */
+  /* The cards                                                           */
+  /* ------------------------------------------------------------------ */
+
+  /** The one class that matters most: on now, or coming next. `day` is for one that is not today. */
+  function upNext(c, { now, day }) {
+    const { name, color } = Isk.subject(c.subjectId), minute = minuteOf(now), start = Isk.mins(c.start), end = Isk.mins(c.end), on = !day && start <= minute;
+    const when = day ? '' : on ? `${Isk.duration(end - minute)} left` : `in ${Isk.duration(start - minute)}`;
+    return html`
+      <button type="button" class="up-next" data-c="${color}" data-key="up-${c.id}" data-do="showClass" data-id="${c.id}">
+        <span class="up-top"><span class="badge ${!on && 'badge-soft'}">${on ? 'Now' : 'Next'}</span><span>${day || when}</span></span>
+        <strong>${name || 'Class'}</strong>
+        <span class="up-facts"><span>${icon('clock')}${Isk.timeRange(c.start, c.end)}</span>${c.room && html`<span>${icon('pin')}${c.room}</span>`}${c.teacher && html`<span>${icon('person')}${c.teacher}</span>`}</span>
+        ${on && html`<span class="bar" aria-hidden="true"><span style="width:${Math.round((minute - start) / (end - start) * 100)}%"></span></span>`}
+      </button>`;
+  }
+
+  const classLine = (c, side) => html`
+    <li data-key="${c.id}"><button type="button" class="line" data-do="showClass" data-id="${c.id}"><span class="dot" data-c="${Isk.subject(c.subjectId).color}"></span>
+      <span class="line-main"><strong>${Isk.className(c)}</strong><small>${[Isk.timeRange(c.start, c.end), c.room].filter(Boolean).join(' · ')}</small></span>${side}</button></li>`;
+
+  function today(todays, status, now) {
+    const { classes } = Isk.state, minute = minuteOf(now), first = status.current || status.next, over = todays.filter((c) => Isk.mins(c.end) <= minute), others = todays.filter((c) => c !== first && !over.includes(c));
+    if (!classes.length) return null;
+    const later = !first && Isk.nextClassAfterToday(classes, now), away = later && Isk.daysBetween(now, later.date);
     return html`
       <section class="card" data-key="today">
         <div class="section-head"><h2>Today’s classes</h2><a class="link" href="#/schedule">Full schedule</a></div>
-        ${todays.length ? html`<ul class="lines">${todays.map((c) => {
-          const s = Isk.subject(c.subjectId);
-          const over = Isk.mins(c.end) <= minute;
-          return html`<li data-key="${c.id}"><button type="button" class="line ${over && 'is-over'}" data-do="showClass" data-id="${c.id}">
-            <span class="dot" data-c="${s.color}"></span>
-            <span class="line-main"><strong>${s.name || 'Class'}</strong><small>${[Isk.timeRange(c.start, c.end), c.room].filter(Boolean).join(' · ')}</small></span>
-            ${c === status.current ? html`<span class="badge">Now</span>` : c === status.next && !status.current ? html`<span class="badge badge-soft">Next</span>` : over && html`<span class="line-side">Done</span>`}
-          </button></li>`;
-        })}</ul>` : html`<p class="quiet">Nothing today. Enjoy the break, or get ahead on a reviewer.</p>`}
+        ${!first && html`<p class="quiet">${todays.length ? 'All done for today.' : 'Nothing today.'} Enjoy the break, or get ahead on a reviewer.</p>`}
+        ${first ? upNext(first, { now }) : later && upNext(later.cls, { now, day: away === 1 ? 'Tomorrow' : away > 6 ? `Next ${Isk.DAYS[later.date.getDay()]}` : Isk.DAYS[later.date.getDay()] })}
+        ${others.length > 0 && html`<ul class="lines">${others.map((c) => classLine(c, c === status.next && html`<span class="badge badge-soft">Next</span>`))}</ul>`}
+        ${over.length > 0 && html`<details class="done-list" data-key="over"><summary>Finished today (${over.length})</summary><ul class="lines is-over">${over.map((c) => classLine(c))}</ul></details>`}
       </section>`;
   }
 
@@ -159,7 +147,7 @@
             <a class="pick-name" href="#/reviewers/${r.id}"><span class="dot" data-c="${Isk.subject(r.subjectId).color}"></span><strong>${r.title || 'Untitled reviewer'}</strong></a>
             ${test(r) && html`<p class="due-note">${Isk.KINDS[test(r).kind]} ${test(r).away === 0 ? 'today' : test(r).away === 1 ? 'tomorrow' : `in ${test(r).away} days`}</p>`}
             ${Isk.progress(r.cards)}
-            <div class="row"><button type="button" class="btn btn-main" data-do="quizMe" data-id="${r.id}">Quiz me</button><a class="btn" href="#/reviewers/${r.id}/cards">${icon('cards')}Flashcards</a></div>
+            ${Isk.studyButtons(r)}
           </li>`)}</ul>
       </section>`;
   }
@@ -178,10 +166,11 @@
       return html`
         ${scene(now, todays, status)}
         ${Isk.state.sample && html`<div class="notice" data-key="sample"><p>You are looking at sample data. Tap anything to try it.</p><button type="button" class="btn" data-do="clearSample">Clear it and start fresh</button></div>`}
+        ${Isk.draftNotice()}
         ${Isk.accountNotice()}
         ${setup()}
         <div class="columns">
-          ${today(todays, status, minuteOf(now))}
+          ${today(todays, status, now)}
           <section class="card" data-key="todo">
             <div class="section-head"><h2>To do</h2>${open.length > 5 && html`<a class="link" href="#/schedule/todo">See all ${open.length}</a>`}</div>
             ${Isk.quickTodo()}
@@ -201,8 +190,8 @@
       }
       if (Date.now() - lastGreeted < 20 * 60e3) { sq.dataset.pose = rest; return; }
       lastGreeted = Date.now();
-      const { name, classes, archive, reviewers } = Isk.state, isNew = !classes.length && !archive.length && !reviewers.length;
-      Isk.runIn(runner, sq, { greet: `${isNew ? 'Welcome' : name ? 'Hi' : 'Hi there'}${name && `, ${name}`}!`, rest });
+      // The words are in the heading already, so it only waves.
+      Isk.runIn(runner, sq, { rest, wave: true, back: true });
     },
   });
 })(window.Isk = window.Isk || {});

@@ -32,11 +32,10 @@
         return html`<div class="focus">${top}
           <section class="finish">${Isk.mascot(missed ? 'hold' : 'cheer', 'finish-sq')}
             <h1 tabindex="-1">${missed ? `You knew ${knew} of ${total}` : 'You knew every card!'}</h1>
-            <p>${missed ? `Go through the ${missed === 1 ? 'one' : 'ones'} you missed once more while it is fresh.` : 'Try a quiz to make sure it sticks.'}</p>
+            <p>${missed ? `Go through the ${missed === 1 ? 'one' : 'ones'} you missed once more while it is fresh.` : 'Want to make sure it sticks? Its quiz is under Quizzes.'}</p>
             <div class="row row-mid">
               ${missed > 0 && html`<button type="button" class="btn btn-main" data-do="againMissed">Study the ${missed === 1 ? 'one' : missed} I missed</button>`}
-              <button type="button" class="btn ${!missed && 'btn-main'}" data-do="quizMe" data-id="${id}">${icon('quiz')}Quiz me</button>
-              <a class="btn" href="#/reviewers/${id}">Done</a>
+              <a class="btn ${!missed && 'btn-main'}" href="#/reviewers/${id}">${icon('eye')}View the reviewer</a>
             </div>
           </section></div>`;
       }

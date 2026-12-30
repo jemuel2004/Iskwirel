@@ -86,10 +86,10 @@
   /* After an upload: your own classes fly into your own timetable       */
   /* ------------------------------------------------------------------ */
 
-  /** Goes to the schedule, with the squirrel throwing the new classes into it. `ids` are those classes, `first` is for a
-   *  first schedule: it takes a little longer. Ends when the app is back in view, and tells if there was a show. */
-  Isk.throwIn = async function (ids, { first, words }) {
-    const go = () => Isk.go('#/schedule');
+  /** The squirrel throws the new classes into the schedule. `ids` are those classes, and `go` saves them and opens the
+   *  schedule, out of sight. `first` is for a first schedule: it takes a little longer. Ends when the app is back in view,
+   *  and tells if there was a show. */
+  Isk.throwIn = async function (ids, { first, words, go }) {
     if (Isk.calm()) { go(); return false; }
     const stage = document.createElement('div'), name = Isk.state.name;
     stage.className = 'show';

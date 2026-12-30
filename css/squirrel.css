@@ -25,6 +25,7 @@
 
 .sq-art { position: absolute; bottom: 0; left: 0; width: 100%; overflow: visible; display: none; }
 .sq-sit { display: block; }
+.sq.is-back .sq-run { transform: scaleX(-1); }
 .sq[data-pose="run"] .sq-sit, .sq[data-pose="sleep"] .sq-sit { display: none; }
 .sq[data-pose="run"] .sq-run, .sq[data-pose="sleep"] .sq-sleep { display: block; }
 

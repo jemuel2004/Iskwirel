@@ -321,7 +321,7 @@
     entering = true;
     try {
       // Whoever logs in again after "lost" goes on where it stopped.
-      if (!back && !(take && mine)) Isk.state = Isk.cleanState({ settings: look(before), name: before.sample ? '' : before.name });
+      if (!back && !(take && mine)) Isk.state = Isk.cleanState({ settings: look(before), name: before.sample ? '' : before.name, ...(!mine && { draft: before.draft }) });
       if (name) Isk.state.name = name;
       Isk.keepAccount(back ? who : { ...who, rev: 0, known: {}, savedAt: 0 }, true);
       await exchange(true, !back);

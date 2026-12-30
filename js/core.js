@@ -24,7 +24,7 @@
   Isk.html = html;
   Isk.raw = (text) => new Markup(text);
 
-  Isk.VERSION = 8; // the number in sw.js as well
+  Isk.VERSION = 9; // the number in sw.js as well
 
   const ICONS = {
     home: 'M3 11l9-7.500 9 7.500M5.500 9.500V20h4.500v-6h4v6h4.500V9.500',
@@ -55,7 +55,6 @@
     play: 'M8 5l11 7-11 7z',
     archive: 'M3.500 5h17v4.500h-17zM5.500 9.500V20h13V9.500M10 13.500h4',
     restore: 'M4 4.500V10h5.500M4.600 10a8 8 0 1 1-.4 4.500',
-    more: 'M6 12a1 1 0 1 1-2 0 1 1 0 0 1 2 0zM13 12a1 1 0 1 1-2 0 1 1 0 0 1 2 0zM20 12a1 1 0 1 1-2 0 1 1 0 0 1 2 0z',
     person: 'M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM4.500 20.500c.7-3.800 3.600-6 7.500-6s6.800 2.200 7.500 6',
     theme: 'M20 14.200A8.300 8.300 0 0 1 9.800 4 8.300 8.300 0 1 0 20 14.200z',
     motion: 'M10.500 4.500l1.900 5.100 5.100 1.900-5.100 1.900-1.900 5.100-1.900-5.100-5.100-1.900 5.100-1.900zM18.500 3.500v4M16.500 5.500h4M18.500 17v3.500M16.750 18.750h3.500',
@@ -64,7 +63,6 @@
     phone: 'M7.500 3h9v18h-9zM11 18h2',
     keys: 'M3 6.500h18v11H3zM7 10.400v.1M10.500 10.400v.1M14 10.400v.1M17.500 10.400v.1M8 14h8',
     cloud: 'M7 18.500h10.200a4.300 4.300 0 0 0 .7-8.500A6.200 6.200 0 0 0 6 9a4.800 4.800 0 0 0 1 9.500z',
-    mail: 'M3.500 5.500h17v13h-17zM4 6.500l8 6.500 8-6.500',
     lock: 'M5.500 11h13v9.500h-13zM8.500 11V7.500a3.500 3.500 0 0 1 7 0V11M12 14.800v2',
     logout: 'M14 4H5v16h9M10 12h10M16.500 8.500L20 12l-3.500 3.500',
     info: 'M12 3.500a8.500 8.500 0 1 0 0 17 8.500 8.500 0 0 0 0-17zM12 11.500v4.500M12 8v.1',
@@ -202,12 +200,13 @@
   let sheet = null;
   const sheetEl = () => document.getElementById('sheet');
 
-  /** `onClose` runs whenever this sheet goes away, `then` only when it is closed and no other one took its place. */
+  /** `onClose` runs whenever this sheet goes away. `wide` and `stage` are for large ones: a stage fills a phone. */
   Isk.openSheet = function (render, options = {}) {
     const el = sheetEl();
     if (sheet && sheet.onClose) sheet.onClose();
     sheet = { render, touched: false, ...options };
     el.classList.toggle('is-wide', Boolean(options.wide));
+    el.classList.toggle('is-stage', Boolean(options.stage));
     el.replaceChildren();
     Isk.refreshSheet();
     if (!el.open) el.showModal();
@@ -245,7 +244,6 @@
       sheet = null;
       el.replaceChildren();
       if (closing && closing.onClose) closing.onClose();
-      if (closing && closing.then) closing.then();
     });
     el.addEventListener('input', () => { if (sheet) sheet.touched = true; });
     el.addEventListener('pointerdown', (e) => { downOutside = e.target === el; });

@@ -168,8 +168,8 @@
     return out;
   }
 
-  /** How many topics the summary has, without writing it. */
-  Isk.topicsIn = ({ cards, notes = '' }) => grouped(partsOf(Isk.usableCards(cards), notes)).length;
+  /** The topics of the summary and their cards, without writing it: that is much quicker. */
+  Isk.topicsIn = ({ cards, notes = '' }) => grouped(partsOf(Isk.usableCards(cards), notes)).map((g) => ({ title: g.title, cards: g.parts.flatMap((p) => p.cards) }));
 
   /* ------------------------------------------------------------------ */
   /* What a topic says                                                   */

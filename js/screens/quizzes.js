@@ -21,7 +21,7 @@
     return html`<li data-key="${id}"><div class="line quiz-line">
       <span class="mini-paper" data-c="${Isk.subject(subjectId).color}" aria-hidden="true">${last && html`<b>${last.got}/${last.points}</b>`}</span>
       ${href ? html`<a class="line-main" href="${href}">${name}</a>` : html`<span class="line-main">${name}</span>`}
-      <span class="line-acts"><button type="button" class="btn btn-small btn-main" data-do="${start}" data-id="${id}" aria-label="Start: ${title}">Start</button>${more}</span></div></li>`;
+      <button type="button" class="btn btn-small btn-main" data-do="${start}" data-id="${id}" aria-label="Start: ${title}">${icon('play')}Start</button>${more}</div></li>`;
   }
 
   Isk.view('quizzes', {
@@ -36,14 +36,14 @@
       const again = attempts.some((a) => lastScore(a.fromId) !== a);
       const head = Isk.pageHead({ title: 'Quizzes', pose: 'think', actions: any && Isk.uploadButton('quiz', 'Upload a file') });
       if (!any) {
-        return html`${head}${Isk.uploadZone({ kind: 'quiz', title: 'Upload a lesson, get a quiz', text: 'Pick a PDF, a PowerPoint, a Word file or photos of the pages. I write the questions and check your answers.', label: 'Upload a file' })}`;
+        return html`${head}${Isk.draftZone('lesson') || Isk.uploadZone({ kind: 'quiz', title: 'Upload a lesson, get a quiz', text: 'Pick a PDF, a PowerPoint, a Word file or photos of the pages. I write the questions and check your answers.', label: 'Upload a file' })}`;
       }
-      return html`${head}
+      return html`${head}${Isk.draftNotice('lesson')}
         <div class="columns">
           ${reviewers.length > 0 && html`<section class="card" data-key="ready"><div class="section-head"><h2>Ready to take</h2></div>
             <ul class="lines">${reviewers.map((r) => quizLine({ ...r, title: Isk.nameOf(r) }, { href: `#/reviewers/${r.id}`, size: Isk.plural(Isk.usableCards(r.cards).length, 'term'), start: 'quizMe' }))}</ul></section>`}
           ${written.length > 0 && html`<section class="card" data-key="written"><div class="section-head"><h2>Written by you</h2></div>
-            <ul class="lines">${written.map((q) => { const title = q.title || 'Untitled quiz'; return quizLine({ ...q, title }, { size: Isk.plural(q.questions.filter(Isk.isReady).length, 'question'), start: 'takeQuiz', more: html`<button type="button" class="icon-btn" data-do="deleteQuiz" data-id="${q.id}" aria-label="Delete ${title}" title="Delete">${icon('trash')}</button>` }); })}</ul></section>`}
+            <ul class="lines">${written.map((q) => { const title = q.title || 'Untitled quiz'; return quizLine({ ...q, title }, { size: Isk.plural(q.questions.filter(Isk.isReady).length, 'question'), start: 'takeQuiz', more: Isk.acts({ id: q.id, name: title }, { remove: 'deleteQuiz' }, 'in-row') }); })}</ul></section>`}
           ${again && html`<section class="card" data-key="scores"><div class="section-head"><h2>Recent scores</h2></div>
             <ul class="scores">${attempts.slice(0, 6).map((a) => html`<li data-key="${a.id}"><strong>${a.title || 'Untitled'}</strong><span class="score-num">${a.got}/${a.points}</span>
               <div class="bar" aria-hidden="true"><span class="${percent(a) < PASSING && 'is-low'}" style="width:${percent(a)}%"></span></div><small>${dayOf(a)}</small></li>`)}</ul></section>`}
@@ -92,7 +92,7 @@
 
   function quizFromReviewer(id, { count, types, level }) {
     const r = Isk.find('reviewers', id);
-    begin({ from: 'reviewer', fromId: id, title: Isk.nameOf(r), back: `#/reviewers/${id}`, questions: Isk.makeQuiz(r, { count, types, level }) });
+    prepare({ from: 'reviewer', fromId: id, title: Isk.nameOf(r), back: `#/reviewers/${id}` }, () => Isk.makeQuiz(r, { count, types, level }), `Choosing from ${Isk.plural(Isk.usableCards(r.cards).length, 'term')}`);
   }
   const lastPlan = () => { const { quizCount, quizTypes, quizLevel } = Isk.state.settings; return { count: quizCount, types: [...quizTypes], level: quizLevel }; };
 
@@ -112,15 +112,51 @@
     },
     startPlan() {
       Isk.updateQuietly((s) => Object.assign(s.settings, { quizCount: plan.count, quizTypes: plan.types, quizLevel: plan.level }));
-      Isk.closeSheet();
       quizFromReviewer(plan.id, plan);
     },
     takeQuiz(el) {
-      const quiz = Isk.find('quizzes', el.dataset.id);
-      const questions = Isk.playable(quiz.questions);
-      if (questions.length) begin({ from: 'quiz', fromId: quiz.id, title: quiz.title || 'Untitled quiz', back: '#/quizzes', questions });
+      const { id, title, questions } = Isk.find('quizzes', el.dataset.id);
+      if (questions.some(Isk.isReady)) prepare({ from: 'quiz', fromId: id, title: title || 'Untitled quiz', back: '#/quizzes' }, () => Isk.playable(questions), 'Opening your questions');
     },
   });
+
+  /* ------------------------------------------------------------------ */
+  /* While the squirrel makes it                                         */
+  /* ------------------------------------------------------------------ */
+
+  const WATCHED = 1100; // so long one sees the questions being written, in milliseconds
+  const MAKING = { reviewer: { title: 'Making your quiz', names: ['Choose', 'Write', 'Mix'] }, quiz: { title: 'Getting your quiz ready', names: ['Open', 'Read', 'Mix'] } };
+  let goOn = null;
+
+  /** Makes the questions and begins with them. Meanwhile one sees how it is made, in the same picture as when a file is read
+   *  (js/making.js). A tap or Enter goes on at once, Escape goes back. With less motion it begins right away.
+   *  `first`: what it does before there are questions. */
+  function prepare(quiz, make, first) {
+    if (Isk.calm()) { begin({ ...quiz, questions: make() }); return; }
+    const { title, names } = MAKING[quiz.from], from = Isk.find(quiz.from === 'quiz' ? 'quizzes' : 'reviewers', quiz.fromId), cover = from.subjectId ? Isk.subject(from.subjectId).color : 'leaf', [, start, end] = Isk.STEPS;
+    let questions = null, percent = 5, began = 0, timer = 0;
+    const scene = () => {
+      const n = questions ? questions.length : 0, done = percent === 100, at = Math.max(1, Math.ceil((percent - start) / (end - start) * n));
+      return Isk.making({
+        kind: 'quiz', from: { cover }, names, percent, done, tap: 'beginNow', title: done ? 'Ready!' : title, name: done ? `${Isk.plural(n, 'question')}. Good luck!` : quiz.title,
+        text: done ? '' : !n ? first : percent < end ? `Question ${at} of ${n}` : 'Mixing them up',
+      });
+    };
+    const work = () => {
+      if (!questions) { questions = make(); began = Date.now(); }
+      percent = Math.min(100, Math.round(start + (Date.now() - began) / WATCHED * (100 - start)));
+      Isk.refreshSheet();
+      if (percent < 100) timer = setTimeout(work, 60); else { Isk.madeIt(); timer = setTimeout(goOn, 480); }
+    };
+    const onKey = (e) => { if ((e.key === 'Enter' || e.key === ' ') && !e.repeat) { e.preventDefault(); goOn(); } };
+    const stop = () => { clearTimeout(timer); document.removeEventListener('keydown', onKey); goOn = null; };
+    Isk.openSheet(scene, { stage: true, touched: true, onClose: stop });
+    goOn = () => { stop(); begin({ ...quiz, questions: questions || make() }); };
+    document.addEventListener('keydown', onKey);
+    timer = setTimeout(work, 280); // the picture comes first: on a slow phone a long lesson takes a moment
+  }
+
+  Isk.actions({ beginNow() { if (goOn) goOn(); } });
 
   /* ------------------------------------------------------------------ */
   /* Taking a quiz                                                       */

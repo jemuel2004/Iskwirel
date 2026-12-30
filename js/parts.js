@@ -12,7 +12,7 @@
   /* ---------- Speech bubble: talks, then goes quiet ---------- */
 
   const TIPS = [
-    'Upload a photo of your schedule and I will fill in the calendar.',
+    'Upload a photo of your schedule. You check it, and I fill in the calendar.',
     'Give me a PDF or PowerPoint and I will make the reviewer and the quiz.',
     'New term? Upload the new schedule and I will archive the old one.',
     'Type "Math quiz fri 3pm" and I will set the date.',
@@ -67,7 +67,10 @@
     <svg class="twig twig-a" viewBox="0 0 70 60" aria-hidden="true"><path d="M8 58C18 40 30 30 48 24" fill="none" stroke="var(--wood)" stroke-width="5" stroke-linecap="round"/><path fill="var(--leaf-1)" d="M46 26C44 10 54 2 68 2 68 16 62 27 46 26Z"/><path fill="var(--leaf-2)" d="M26 36C12 34 8 22 12 12 24 14 31 24 26 36Z"/></svg>
     <svg class="twig twig-b" viewBox="0 0 60 56" aria-hidden="true"><path d="M52 2C42 16 32 24 20 28" fill="none" stroke="var(--wood)" stroke-width="5" stroke-linecap="round"/><path fill="var(--leaf-2)" d="M22 26C22 42 12 50 0 50 0 36 6 26 22 26Z"/><path fill="var(--leaf-1)" d="M36 18C50 22 52 34 48 44 36 40 31 30 36 18Z"/></svg>`);
 
-  /** Hills with a small school and its flagpole, behind the branch. */
+  /** Two soft hills behind a scene. They stretch to its width. */
+  Isk.hills = raw('<svg class="soft-hills" viewBox="0 0 1000 120" preserveAspectRatio="none" aria-hidden="true"><path fill="var(--hill-1)" d="M0 92C160 70 330 84 500 82 680 80 830 10 1000 24V120H0Z"/><path fill="var(--hill-2)" d="M0 110C240 98 420 110 620 100 780 92 880 62 1000 66V120H0Z"/></svg>');
+
+  /** Hills with a small school and its flagpole, for the show after an upload. */
   Isk.scenery = raw(`
     <svg class="hills" viewBox="0 0 1200 300" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
       <path fill="var(--hill-1)" d="M0 150C150 90 300 120 430 145 570 170 700 88 860 118 1000 142 1100 104 1200 124V300H0Z"/>
@@ -105,6 +108,19 @@
     const h = now.getHours() + now.getMinutes() / 60;
     return h < 5 || h >= 18.5 ? 'night' : h < 7 ? 'dawn' : h < 16.75 ? 'day' : 'dusk';
   };
+
+  /* ---------- What can be done with one thing ---------- */
+
+  // Every action has the same picture, word, color and place, wherever it stands: in the card of a class, on a reviewer, in a line of a list.
+  const ACTS = { edit: ['edit', 'Edit'], share: ['share', 'Share'], print: ['print', 'Print'], restore: ['restore', 'Restore'], archive: ['archive', 'Archive'], remove: ['trash', 'Delete'], drop: ['trash', 'Remove'] };
+
+  /** The buttons for one thing. `does` says which there are, and what they run: { edit: 'editClass', remove: 'removeClass' }.
+   *  With "in-row" they are small and show their word when one points at them. */
+  Isk.acts = ({ id, name }, does, className) => html`
+    <div class="acts ${className}" role="group" aria-label="Actions for ${name}">${Object.keys(ACTS).filter((act) => does[act]).map((act) => {
+      const [picture, word] = ACTS[act];
+      return html`<button type="button" class="act act-${act}" data-do="${does[act]}" data-id="${id}" aria-label="${word} ${name}">${icon(picture)}<span>${word}</span></button>`;
+    })}</div>`;
 
   /* ---------- Small bits ---------- */
 
@@ -167,16 +183,19 @@
     setTimeout(() => box.remove(), 4200);
   };
 
-  /** Move an element in from the left at a run, then stop and greet. Ends on arrival. */
-  Isk.runIn = (runner, sq, { greet, rest = 'idle' }) => new Promise((done) => {
+  /** Move an element in at a run, then stop and greet: with words, or only with a `wave`. It comes from the left, or from the
+   *  right edge of its scene with `back`. Ends on arrival. */
+  Isk.runIn = (runner, sq, { greet, wave, back, rest = 'idle' }) => new Promise((done) => {
     if (calm()) { sq.dataset.pose = rest; if (greet) Isk.say(runner, greet, 3800); done(); return; }
-    const from = -(runner.offsetLeft + runner.offsetWidth);
+    const from = back ? runner.offsetParent.offsetWidth - runner.offsetLeft : -(runner.offsetLeft + runner.offsetWidth);
     sq.dataset.pose = 'run';
+    sq.classList.toggle('is-back', Boolean(back));
     const run = runner.animate([{ translate: `${from}px 0` }, { translate: '0 0' }], {
       duration: Math.min(1500, Math.max(650, Math.abs(from) * 1.500)), easing: 'cubic-bezier(.3,.45,.55,1)',
     });
     run.onfinish = () => {
-      if (greet) { Isk.setPose(sq, 'wave', 2600, rest); Isk.say(runner, greet, 3800); } else sq.dataset.pose = rest;
+      if (greet || wave) Isk.setPose(sq, 'wave', 2600, rest); else sq.dataset.pose = rest;
+      if (greet) Isk.say(runner, greet, 3800);
       done();
     };
     run.oncancel = () => { sq.dataset.pose = rest; };

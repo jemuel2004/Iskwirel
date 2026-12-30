@@ -126,6 +126,21 @@
     return html`<ol class="how-to"><li>Open the menu of your browser.</li><li>Choose Install or Add to Home screen.</li><li>Open Iskwirrel like any other app.</li></ol>`;
   }
 
+  let backup = null; // read, and waiting for a yes
+
+  /** What is in a backup, before it takes the place of what is here. */
+  function backupSheet(data) {
+    const all = [['calendar', 'classes', 'class', 'classes'], ['check', 'todos', 'to-do'], ['book', 'reviewers', 'reviewer'], ['quiz', 'quizzes', 'quiz of your own', 'quizzes of your own'], ['archive', 'archive', 'archived schedule']];
+    const lines = all.filter(([, key]) => data[key].length), here = all.some(([, key]) => Isk.state[key].length) && !Isk.state.sample;
+    return Isk.sheetFrame('Restore this backup?', html`
+      <div class="sheet-text">
+        ${lines.length > 0 ? html`<ul class="backup-list">${lines.map(([picture, key, one, many]) => html`<li><span class="set-icon">${icon(picture)}</span>${Isk.plural(data[key].length, one, many)}</li>`)}</ul>` : html`<p>There is nothing in this backup.</p>`}
+        ${here && html`<p class="note-warn">${icon('warn')}It takes the place of everything you have ${Isk.account() ? 'in your account' : 'on this device'} now.</p>`}
+      </div>`, html`
+        <button type="button" class="btn" data-do="closeSheet">Cancel</button>
+        <button type="button" class="btn btn-main" data-do="restoreNow" data-first>${icon('restore')}Restore</button>`);
+  }
+
   const KEYS = [[['N'], 'Add something new'], [['A', 'B', 'C', 'D'], 'Pick an answer in a quiz'], [['T', 'F'], 'True or false'], [['Enter'], 'Next question'], [['Space'], 'Flip a flashcard'], [['←', '→'], 'Still learning, or got it']];
 
   Isk.actions({
@@ -145,7 +160,14 @@
       } catch { setReady(false); Isk.toast('That did not work. Check your internet connection and try again.'); }
     },
     backup: () => { Isk.backup(); Isk.toast('Backup saved to your downloads.'); },
-    async restore(el) { const [file] = el.files; el.value = ''; if (file) await Isk.restore(file); },
+    async restore(el) {
+      const [file] = el.files;
+      el.value = '';
+      if (!file) return;
+      backup = await Isk.readBackup(file);
+      if (backup) Isk.openSheet(() => backupSheet(backup)); else Isk.toast('That file is not an Iskwirrel backup, so nothing was changed.');
+    },
+    restoreNow() { Isk.closeSheet(); Isk.restore(backup); },
     howToInstall: () => Isk.openSheet(() => Isk.sheetFrame('Install Iskwirrel', html`<div class="install">${installSteps()}</div>`, insideApp && html`<button type="button" class="btn btn-main" data-do="copyLink" data-first>${icon('paste')}Copy the link</button>`)),
     copyLink: async () => Isk.toast(await Isk.copy(location.href.split('#')[0]) ? 'Link copied. Paste it in Chrome or Safari.' : 'This browser would not let me copy the link.'),
     showKeys: () => Isk.openSheet(() => Isk.sheetFrame('Keyboard shortcuts', html`<dl class="keys">${KEYS.map(([keys, does]) => html`<div><dt>${keys.map((k) => html`<kbd>${k}</kbd> `)}</dt><dd>${does}</dd></div>`)}</dl>`)),

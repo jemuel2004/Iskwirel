@@ -7,12 +7,13 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 
-/** Load the app's files into a small stand-in for a browser page. */
-function app({ supports = true, found = null } = {}) {
+/** Load the app's files into a small stand-in for a browser page. It asks for less motion, unless there is a `clock` to turn. */
+function app({ supports = true, found = null, clock = null } = {}) {
   const nothing = () => {};
   const page = {
-    document: { addEventListener: nothing, querySelector: () => found, getElementById: () => found, activeElement: { classList: { contains: () => false } } },
+    document: { addEventListener: nothing, removeEventListener: nothing, querySelector: () => found, getElementById: () => found, activeElement: { classList: { contains: () => false } }, documentElement: { classList: { contains: () => !clock } }, body: { animate: nothing } },
     addEventListener: nothing, setTimeout: nothing, clearTimeout: nothing, scrollTo: nothing, innerWidth: 1280,
+    ...(clock && { setTimeout: (run, ms) => { clock.next = [run, ms]; return 1; }, clearTimeout: () => { clock.next = null; }, Date: class extends Date { static now() { return clock.time; } } }),
     matchMedia: () => ({ matches: false, addEventListener: nothing }),
     CSS: { supports: () => supports }, navigator: { userAgent: '' }, location: { hash: '', protocol: 'file:' },
     sessionStorage: { getItem: () => null, setItem: nothing }, localStorage: { getItem: () => null, setItem: nothing },
@@ -53,15 +54,51 @@ test('typed text is shown as text, never run as code', () => {
 });
 
 test('every main screen draws with the sample data and with none', () => {
-  const Isk = app();
-  for (const data of [Isk.sampleData('Ana'), { welcomed: true }, null]) {
+  const Isk = app(), lesson = { kind: 'lesson', reviewers: [{ title: 'Cells', cards: [{ term: 'Nucleus', meaning: 'holds the DNA' }] }] }, schedule = { kind: 'schedule', classes: [{ subject: 'Art', days: [2], start: '08:00', end: '09:00' }], missed: [{ subject: 'Math' }] };
+  for (const data of [Isk.sampleData('Ana'), { welcomed: true }, null, { ...Isk.sampleData('Ana'), draft: lesson }, { ...Isk.sampleData('Ana'), sample: false, draft: schedule }]) {
     Isk.state = Isk.cleanState(data);
-    for (const name of ['home', 'schedule', 'manage', 'todo', 'reviewers', 'quizzes', 'subjects', 'settings']) {
+    for (const name of ['home', 'schedule', 'manage', 'todo', 'reviewers', 'quizzes', 'subjects', 'settings', ...(Isk.state.draft ? ['check'] : [])]) {
       const html = String(Isk.views[name].render({}));
       assert.ok(html.includes('<h1'), `${name} has a title`);
       assert.doesNotMatch(html, /undefined|\[object|NaN/, name);
     }
   }
+});
+
+test('the header on Home says hello, the day, and one short line', () => {
+  const Isk = app(), subjects = [{ id: 's', name: 'IT413', color: 'sky' }], at = (start, end) => ({ id: start, subjectId: 's', days: [3], start, end }), classes = [at('08:30', '10:00'), at('13:00', '14:30')];
+  const header = (time, data) => { Isk.now = () => new Date(`2026-12-30T${time}`); Isk.state = Isk.cleanState({ welcomed: true, name: 'Ana', subjects, ...data }); return String(Isk.views.home.render({})).match(/<header[\s\S]*?<\/header>/)[0]; };
+  const says = (...given) => [...header(...given).matchAll(/<(?:h1|p)[^>]*>([\s\S]*?)<\/(?:h1|p)>/g)].map((m) => words(m[1]).replace(/\u00a0/g, ' '));
+  assert.deepEqual(says('07:00', { classes }), ['Wednesday, December 30', 'Magandang umaga, Ana!', '2 classes today']);
+  assert.deepEqual([['09:00', { classes }], ['12:00', { classes }], ['15:00', { classes }], ['09:00', { classes: [{ ...classes[0], days: [1] }] }], ['09:00', {}]].map((given) => says(...given)[2]), ['In class until 10:00 AM', 'Next class at 1:00 PM', 'No more classes today', 'No classes today', 'Let’s set up your week.']);
+  assert.equal(header('07:00', { classes }).match(/<(?:button|a) /g).length, 2, 'only the squirrel and the settings can be tapped');
+});
+
+test('every action button has a picture, its word and what it is for, and none is there twice', () => {
+  const Isk = app();
+  Isk.state = Isk.cleanState({ ...Isk.sampleData('Ana'), archive: [{ id: 'old', name: '1st sem', at: 5, classes: [{ id: 'k', days: [2], start: '07:00', end: '08:00', subject: 'Art', color: 'sky' }] }] });
+  Isk.state.reviewers[1].archived = true;
+  const { id } = Isk.state.reviewers[0], pages = ['reviewers', 'manage', 'todo'].map((name) => [name, {}]);
+  Isk.views.reviewer.entered({ id });
+  let all = 0;
+  for (const [name, params] of [...pages, ['reviewer', { id }]]) {
+    const buttons = String(Isk.views[name].render(params)).match(/<button[^>]*class="act [\s\S]*?<\/button>/g) || [], names = buttons.map((b) => (b.match(/aria-label="([^"]+)"/) || [])[1]);
+    for (const [i, b] of buttons.entries()) { assert.match(b, /<svg class="icon"[\s\S]*<span>[A-Z][a-z]+<\/span>/, name); assert.ok(names[i] && names[i].startsWith(words(b)), `${name}: ${names[i]}`); }
+    assert.equal(new Set(names).size, names.length, `${name}: ${names}`);
+    all += buttons.length;
+  }
+  assert.ok(all > 12, `${all} buttons`);
+});
+
+test('a reviewer is for viewing and for its flashcards. The quizzes have their own section', () => {
+  const Isk = app();
+  Isk.state = Isk.cleanState(Isk.sampleData('Ana'));
+  const tiles = String(Isk.views.reviewers.render({})).match(/<li class="tile"[\s\S]*?<\/li>/g), { id } = Isk.state.reviewers[0];
+  assert.equal(tiles.length, 2);
+  for (const tile of tiles) assert.match(words(tile), / View Flashcards Edit Share Archive Delete$/);
+  Isk.views.reviewer.entered({ id });
+  for (const html of [...tiles, String(Isk.views.reviewer.render({ id }))]) assert.doesNotMatch(html, /quizMe|Quiz me/);
+  assert.equal(String(Isk.views.quizzes.render({})).match(/data-do="quizMe"/g).length, 2, 'there it starts');
 });
 
 test('a box in the timetable says what, when and where', () => {
@@ -185,6 +222,35 @@ test('a quiz: chosen in one sheet, a wrong answer is explained, and the score sa
   assert.equal((score.match(/class="miss-right"/g) || []).length, missed);
   assert.doesNotMatch(score, /undefined|\[object|NaN/);
   assert.deepEqual([Isk.state.attempts[0].got, Isk.state.attempts[0].points], [5 - missed, 5]);
+});
+
+test('one sees the quiz being made. A tap goes on at once, and closing it goes back', () => {
+  const clock = { time: 1e12, next: null }, Isk = app({ clock }), went = [], seen = [];
+  Isk.state = Isk.cleanState({ ...Isk.sampleData('Ana'), settings: { quizCount: 5 } });
+  let sheet = null, options = {}, made = 0;
+  const make = Isk.makeQuiz, turn = () => { const [run, ms] = clock.next; clock.next = null; clock.time += ms; run(); };
+  const start = () => { made = 0; Isk.run('quizMe', { dataset: { id: 'r1' } }); made = 0; Isk.run('startPlan'); };
+  Object.assign(Isk, { openSheet: (draw, more = {}) => { sheet = draw; options = more; }, refreshSheet: () => { seen.push(words(String(sheet()))); }, closeSheet: () => {}, madeIt: () => { seen.push('cheer'); }, go: (hash) => { went.push(hash); }, makeQuiz: (...given) => { made++; return make(...given); } });
+  start();
+  assert.equal(options.stage, true, 'in the same picture as a file that is read');
+  assert.match(words(String(sheet())), /^Making your quiz The cell and its parts .*Choosing from \d+ terms/);
+  assert.equal(made, 0, 'the picture comes first, then the work');
+  const began = clock.time;
+  while (clock.next && !went.length) turn();
+  assert.ok(clock.time - began < 2500, `${clock.time - began} ms`);
+  const at = (text) => seen.findIndex((s) => s.includes(text));
+  assert.ok(at('Question 1 of 5') >= 0 && at('Question 1 of 5') < at('Question 5 of 5') && at('Question 5 of 5') < at('Mixing them up') && at('Mixing them up') < at('Ready! 5 questions. Good luck!') && at('cheer') === seen.length - 1, seen.join(' | '));
+  assert.deepEqual([went.splice(0), made], [['#/quiz'], 1]);
+  assert.ok(Isk.views.quiz.exists());
+
+  start();
+  Isk.run('beginNow');
+  assert.deepEqual([went.splice(0), made, clock.next], [['#/quiz'], 1, null], 'also before there were questions');
+  start();
+  turn();
+  options.onClose();
+  Isk.run('beginNow');
+  assert.deepEqual([went, clock.next], [[], null], 'closed: no quiz');
 });
 
 test('what is said after an answer: the right one once, what was changed, and what the wrong one really is', () => {

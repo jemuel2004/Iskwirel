@@ -67,6 +67,8 @@
     const who = () => account && [account.uid, account.lost].join(), before = who();
     Isk.loadAccount();
     if (who() === before) return;
+    // Logged out in another tab: what this one keeps for a refresh, such as pictures of an upload, goes as well.
+    if (!account) try { sessionStorage.clear(); } catch { /* blocked, so nothing is in it */ }
     Isk.render();
     if (Isk.showSaved) Isk.showSaved();
   });

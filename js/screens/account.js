@@ -253,11 +253,16 @@
 
   let leaving = null; // the sheet that is open: { copy, busy, problem }
 
-  const logOutSheet = () => leaving && Isk.sheetFrame('Log out?', html`<div class="sheet-text">
-    <p>Your classes, to-dos, reviewers and scores stay in your account. On this device they are removed, so nobody else sees them.</p>
-    ${Isk.unsaved() && html`<p class="note-warn">${icon('warn')}<span>Your last changes are not online yet, and they would be lost. ${navigator.onLine === false ? 'Connect to the internet first, or leave a copy here.' : 'Wait a moment, or leave a copy here.'}</span></p>`}
-    ${Isk.putAside() ? html`<p class="quiet">What was here before you logged in comes back.</p>` : html`<label class="tick-line"><span class="tick"><input type="checkbox" data-change="keepCopy" ${leaving.copy && 'checked'}></span>Leave a copy on this device</label>`}</div>`,
-  html`<button type="button" class="btn" data-do="closeSheet" data-first>Stay logged in</button><button type="button" class="btn btn-main" data-do="logOut">Log out</button>`);
+  function logOutSheet() {
+    if (!leaving) return null;
+    const aside = Isk.putAside(), orCopy = aside ? '.' : ', or leave a copy here.';
+    return Isk.sheetFrame('Log out?', html`<div class="sheet-text">
+      <p>Your classes, to-dos, reviewers and scores stay in your account. On this device they are removed, so nobody else sees them.</p>
+      ${Isk.unsaved() && html`<p class="note-warn">${icon('warn')}<span>Your last changes are not online yet, and they would be lost. ${navigator.onLine === false ? 'Connect to the internet first' : 'Wait a moment'}${orCopy}</span></p>`}
+      ${Isk.state.draft && html`<p class="note-warn">${icon('warn')}<span>${Isk.notSavedYet()} and would be lost. <button type="button" class="text-link" data-do="openDraft">Check it first</button>${orCopy}</span></p>`}
+      ${aside ? html`<p class="quiet">What was here before you logged in comes back.</p>` : html`<label class="tick-line"><span class="tick"><input type="checkbox" data-change="keepCopy" ${leaving.copy && 'checked'}></span>Leave a copy on this device</label>`}</div>`,
+    html`<button type="button" class="btn" data-do="closeSheet" data-first>Stay logged in</button><button type="button" class="btn btn-main" data-do="logOut">Log out</button>`);
+  }
 
   const closeSheet = () => leaving && Isk.sheetFrame('Delete the account?', html`
     <form id="close-account" data-submit="closeAccount">

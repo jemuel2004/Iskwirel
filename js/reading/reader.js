@@ -6,7 +6,7 @@
  *
  * A job (from Isk.readingJob) hears how far the work is, and can stop it. When
  * something is wrong with a file, an error with a `problem` is thrown; the words
- * for each problem are in js/screens/upload.js.
+ * for each problem are in js/screens/upload.js. Nothing is saved here.
  *
  * The heavy tools in vendor/ are loaded only when a file needs them. Pictures are
  * read in workers, so the app stays smooth meanwhile.
@@ -24,10 +24,16 @@
   /* A job: progress, stopping                                           */
   /* ------------------------------------------------------------------ */
 
-  /** `tell({ text, part, left })` is called while the work goes on. */
+  const pause = (ms) => new Promise((done) => setTimeout(done, ms));
+
+  /** `tell` is called while the work goes on, with { step, part, text, left, some, name, file, files }:
+   *  0 opening, 1 reading or 2 making something of it, how much of this step is done (0 to 1), where it is, how many seconds
+   *  there are left, which pages could be used by now, and the name and the number of the file it is at. */
   Isk.readingJob = function (tell) {
     const job = {
-      tell: (news) => { if (!job.stopped) tell(news); },
+      at: { name: '', file: 0, files: 1 },
+      tell: (news) => { if (!job.stopped) tell({ text: '', left: 0, some: '', ...news, ...job.at }); },
+      seen: () => pause(30), // until the last news are on the screen: some of the work keeps the device too busy to draw
       stopped: false, // the student pressed Cancel
       enough: false,  // "use the pages read so far"
       ends: new Set(),
@@ -83,7 +89,7 @@
         const stream = response.body.getReader();
         for (let bit = await stream.read(); !bit.done; bit = await stream.read()) {
           got += bit.value.length;
-          if (Date.now() - told > 150) { told = Date.now(); job.tell({ text: 'Getting the reading tools. This is needed only once.', part: Math.min(1, got / total) }); }
+          if (Date.now() - told > 150) { told = Date.now(); job.tell({ step: 0, text: 'Getting the reading tools. This is needed only once.', part: Math.min(1, got / total) }); }
         }
       }
     } catch { job.check(); throw problem('tools'); } finally { job.ends.delete(end); }
@@ -207,13 +213,15 @@
     return out;
   }
 
-  /** How far a list of pages is, and how long the rest will take. */
-  function pace(job, total, words) {
+  /** How far a list of pages is, and how long the rest will take. `word` is what one of them is called. `before`: how many
+   *  others were there already, as text. */
+  function pace(job, total, word, before = 0) {
     const parts = new Array(total).fill(0), began = Date.now();
     return (at, part) => {
       parts[at] = Math.max(parts[at], part);
       const done = parts.reduce((sum, v) => sum + v, 0), whole = parts.filter((v) => v === 1).length, spent = (Date.now() - began) / 1000;
-      job.tell({ text: words(Math.min(total, whole + 1)), part: done / total, left: whole > 1 && total > 3 ? spent / done * (total - done) : 0, some: whole > 0 && total > 1 });
+      job.tell({ step: 1, part: (before + done) / (before + total), text: total > 1 ? `${Isk.capital(word)} ${Math.min(total, whole + 1)} of ${total}` : '',
+        left: whole > 1 && total > 3 ? spent / done * (total - done) : 0, some: whole > 0 && total > 1 ? Isk.plural(before + whole, word) : '' });
     };
   }
 
@@ -318,7 +326,8 @@
 
   Isk.readScheduleFiles = async function (files, job) {
     const pages = [], closes = [];
-    job.tell({ text: 'Opening your schedule', part: 0 });
+    job.at.name = files.length > 1 ? `${files.length} files` : files[0].name;
+    job.tell({ step: 0, part: 0 });
     try {
       for (const file of files) {
         const kind = await kindOf(file);
@@ -330,7 +339,7 @@
           for (let n = 1; n <= Math.min(pdf.doc.numPages, 6); n++) pages.push({ draw: async () => { const page = await pdf.doc.getPage(n), words = await wordsOf(pdf, page); return { ...await drawPage(page), words }; } });
         } else throw problem('schedule type');
       }
-      const pictures = [], tell = pace(job, pages.length, (n) => (pages.length > 1 ? `Reading picture ${n} of ${pages.length}` : 'Reading your schedule'));
+      const pictures = [], tell = pace(job, pages.length, 'picture');
       const reads = await readPictures(job, 'schedule', pages, async (page, at) => {
         const { canvas, g, words, scale } = await page.draw();
         pictures[at] = canvas;
@@ -338,6 +347,8 @@
         const known = words && legible(words.items) ? words.items.filter((i) => Math.abs(i.turn) < 0.05).flatMap((i) => { const each = i.w / i.text.length; return [...i.text.matchAll(/\S+/g)].map((m) => ({ text: m[0], x: (i.x + m.index * each) * scale, y: i.y * scale, w: m[0].length * each * scale, size: i.size * scale })); }) : null;
         return { ...pixelsIn({ canvas, g }), known };
       }, tell);
+      job.tell({ step: 2, part: 0 });
+      await job.seen();
       const classes = [], missed = [];
       let blurry = 0; // 1: some of it was hard to read, 2: nearly all of it
       for (const read of reads) {
@@ -372,11 +383,13 @@
         if (!legible(words.items)) bare.push(n);
         page.cleanup();
         job.check();
-        job.tell({ text: total > 1 ? `Opening page ${n} of ${total}` : 'Opening the page', part: n / total });
+        // The pages of a scan are only opened here. Their text is read below.
+        const only = bare.length * 2 > n;
+        job.tell({ step: only ? 0 : 1, part: (only ? n : n - bare.length) / total, text: total > 1 ? `Page ${n} of ${total}` : '' });
       }
       // A scan has a picture on every page. In other files a few pages without text are mostly just photos.
       const scan = bare.length > total * 0.5, look = bare.slice(0, scan ? MOST_SCANS : 5);
-      const tell = pace(job, look.length, (n) => (look.length > 1 ? `Reading page ${n} of ${look.length}` : 'Reading the page'));
+      const tell = pace(job, look.length, 'page', scan ? 0 : total - look.length);
       const reads = await readPictures(job, 'page', look, async (n) => { const page = await doc.getPage(n), out = pixelsIn(await drawPage(page)); page.cleanup(); return out; }, tell);
       const lost = scan ? reads.filter((r) => r && isLost(r)).length : 0, seen = reads.filter(Boolean).length;
       if (lost && lost === seen) throw problem('blurry lesson');
@@ -415,7 +428,7 @@
     if (!doc) throw problem('damaged');
     // Slides that are only a picture of text.
     const shots = doc.pictures.slice(0, MOST_SCANS), wanted = new Set(shots.map((s) => s.name)), media = shots.length ? unzipSync(bytes, { filter: (f) => wanted.has(f.name) }) : {};
-    const reads = await readPictures(job, 'page', shots, async (shot) => { try { return pixelsIn(await drawn(new Blob([media[shot.name]]))); } catch { return null; } }, pace(job, shots.length, (n) => `Reading picture ${n} of ${shots.length}`));
+    const reads = await readPictures(job, 'page', shots, async (shot) => { try { return pixelsIn(await drawn(new Blob([media[shot.name]]))); } catch { return null; } }, pace(job, shots.length, 'picture'));
     for (let i = shots.length - 1; i >= 0; i--) {
       if (!reads[i] || !reads[i].lines.length || isLost(reads[i])) continue;
       const titled = doc.blocks.some((b) => b.page === shots[i].page && b.type === 'head');
@@ -427,7 +440,7 @@
 
   /** Photos that cannot be opened or read go to `skipped`; the others still make a reviewer. */
   async function fromPictures(files, job, skipped) {
-    const tell = pace(job, files.length, (n) => (files.length > 1 ? `Reading picture ${n} of ${files.length}` : 'Reading the picture'));
+    const tell = pace(job, files.length, 'picture');
     const reads = await readPictures(job, 'page', files, async (file) => { try { return pixelsIn(await drawn(file)); } catch { skipped.push({ name: file.name, problem: 'picture' }); return null; } }, tell);
     const good = files.map(({ name }, i) => ({ name, read: reads[i] })).filter(({ name, read }) => {
       if (read && isLost(read)) skipped.push({ name, problem: 'blurry lesson' });
@@ -444,10 +457,11 @@
     for (const file of files) kinds.push(await kindOf(file).catch((error) => error));
     const photos = files.filter((f, i) => kinds[i] === 'picture'), todo = files.map((file, i) => ({ file, kind: kinds[i] })).filter((t) => t.kind !== 'picture');
     if (photos.length) todo.push({ file: photos[0], kind: 'pictures' });
-    for (const { file, kind } of todo) {
+    for (const [at, { file, kind }] of todo.entries()) {
       job.check();
       job.enough = false;
-      job.tell({ text: todo.length > 1 ? `Opening ${file.name}` : 'Opening your file', part: 0 });
+      job.at = { name: kind === 'pictures' && photos.length > 1 ? `${photos.length} pictures` : file.name, file: at, files: todo.length };
+      job.tell({ step: 0, part: 0 });
       try { await one(file, kind); } catch (error) {
         // One bad file does not spoil the others.
         if (!error.problem || error.problem === 'stopped' || error.problem === 'tools') throw error;
@@ -463,11 +477,11 @@
       const doc = kind === 'pdf' ? await fromPdf(file, job) : kind === 'pictures' ? await fromPictures(photos, job, skipped) : await fromOffice(file, job, kind === 'old office');
       job.check();
       if (!doc) return; // each of the photos is in `skipped` already
-      job.tell({ text: 'Making your reviewer', part: 1 });
-      await new Promise((done) => setTimeout(done, 30)); // lets the last words be drawn first
+      job.tell({ step: 2, part: 0 });
+      await job.seen();
       const reviewer = Isk.makeReviewer(doc, kind === 'pictures' ? '' : file.name);
       if (!reviewer.cards.length && !reviewer.notes) throw problem('no lesson');
-      made.push({ ...reviewer, cut: doc.cut || '', blurry: Boolean(doc.blurry), name: doc.name || file.name });
+      made.push({ ...reviewer, cut: doc.cut || '', blurry: Boolean(doc.blurry), name: doc.name || file.name, photos: kind === 'pictures' ? photos : [] });
     }
   };
 })(globalThis.Isk = globalThis.Isk || {});

@@ -1,10 +1,9 @@
-/* "Upload it, done": a picture of a schedule becomes the calendar, and a PDF,
- * PowerPoint, Word file or photos of pages become a reviewer. Nothing has to be
- * typed; whatever was found is saved and opened right away, with Undo. From the
- * Quizzes screen a lesson goes straight on to its quiz.
+/* "Upload it, check it, done": a picture of a schedule becomes the calendar, and a PDF, PowerPoint,
+ * Word file or photos of pages become a reviewer. Nothing has to be typed. What was found is shown
+ * first, in js/screens/check.js, and only saved from there.
  *
- * The reading itself is in js/reading/. This file has the buttons, the progress
- * sheet, the words for when something is wrong, and what happens with the result.
+ * The reading itself is in js/reading/. This file has the buttons, what is seen while it reads
+ * (drawn by js/making.js), and the words for when something is wrong.
  */
 (function (Isk) {
   'use strict';
@@ -57,256 +56,137 @@
 
   /** The same in a few words, for one file among others that did work. */
   const LEFT_OUT = { type: 'not a PDF, PowerPoint or Word file', 'old word': 'an older Word file', empty: 'empty', big: 'too big', open: 'could not be opened', damaged: 'could not be read', password: 'locked with a password', picture: 'could not be opened', 'blurry lesson': 'too blurry to read', 'no lesson': 'no lesson found in it' };
+  Isk.whyLeftOut = (problem) => LEFT_OUT[problem] || 'could not be read';
 
-  function failed() {
-    const [title, text, tips] = PROBLEMS[work.problem], schedule = work.kind === 'schedule';
+  function failed(kind, problem) {
+    const [title, text, tips] = PROBLEMS[problem], schedule = kind === 'schedule';
     return Isk.sheetFrame(title, html`
       <div class="reading">${Isk.mascot('think', 'reading-sq')}
         ${text && html`<p role="alert">${text}</p>`}
         ${tips && html`<div role="alert"><ul class="tips">${tips.map((t) => html`<li>${t}</li>`)}</ul></div>`}
       </div>`, html`
         <button type="button" class="btn" data-do="${schedule ? 'addClass' : 'pasteNotes'}">${schedule ? 'Add a class yourself' : 'Paste notes'}</button>
-        ${Isk.uploadButton(work.kind, schedule ? 'Try another picture' : 'Try another file')}`);
+        ${Isk.uploadButton(kind, schedule ? 'Try another picture' : 'Try another file')}`);
   }
 
   /* ------------------------------------------------------------------ */
   /* While it reads                                                      */
   /* ------------------------------------------------------------------ */
 
-  let work = null; // { kind, job, news, problem, found }
+  const STEPS = {
+    schedule: { names: ['Open', 'Read', 'Build'], titles: ['Opening your file', 'Reading your schedule', 'Building your week'] },
+    lesson: { names: ['Open', 'Read', 'Write'], titles: ['Opening your file', 'Reading your lesson', 'Making your reviewer'] },
+    quiz: { names: ['Open', 'Read', 'Find terms'], titles: ['Opening your file', 'Reading your lesson', 'Finding the key terms'] },
+  };
+  let work = null; // what is being read: { kind, from, job, news, shown, done }
 
-  const left = (seconds) => (seconds < 8 ? '' : seconds < 55 ? `About ${Math.ceil(seconds / 10) * 10} seconds left. ` : `About ${Isk.plural(Math.max(1, Math.round(seconds / 60)), 'minute')} left. `);
+  const pause = (ms) => new Promise((done) => setTimeout(done, ms));
+  const left = (seconds) => (seconds < 8 ? '' : seconds < 55 ? `About ${Math.ceil(seconds / 10) * 10} seconds left` : `About ${Isk.plural(Math.max(1, Math.round(seconds / 60)), 'minute')} left`);
 
   function reading() {
     if (!work) return '';
-    if (work.problem) return failed();
-    if (work.found) return askOld();
-    const { text, part, left: seconds, some } = work.news, percent = Math.round(part * 100);
-    return Isk.sheetFrame({ schedule: 'Reading your schedule', lesson: 'Making your reviewer', quiz: 'Making your quiz' }[work.kind], html`
-      <div class="reading">
-        ${Isk.mascot('read', 'reading-sq')}
-        <p class="reading-text" role="status">${text}</p>
-        <div class="bar is-busy" role="progressbar" aria-label="How far it is" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${percent}"><span style="width:${Math.max(4, percent)}%"></span></div>
-        <p class="hint">${left(seconds)}Your file stays on this device.</p>
-      </div>`, html`
-        ${some && seconds > 25 && html`<button type="button" class="btn" data-do="readEnough">Use what is read so far</button>`}
-        <button type="button" class="btn" data-do="closeSheet">Cancel</button>`);
+    const { kind, from, shown, done, news: { step, text, left: seconds, some, name, file, files } } = work, { names, titles } = STEPS[kind];
+    return Isk.making({
+      kind, from, names, percent: Math.round(shown), done: Boolean(done),
+      title: done ? 'Done!' : files > 1 ? 'Reading your files' : titles[step],
+      name: done || (files > 1 ? `${name} (${file + 1} of ${files})` : name),
+      text: done ? '' : [text, left(seconds)].filter(Boolean).join(' \u00b7 '),
+      note: 'Your file stays on this device.',
+    }, html`${!done && html`${some && seconds > 25 && html`<button type="button" class="btn" data-do="readEnough">Use ${some}</button>`}
+      <button type="button" class="btn" data-do="closeSheet">Cancel</button>`}`);
   }
 
-  const pause = (ms) => new Promise((done) => setTimeout(done, Math.max(0, ms)));
+  /** How far all of the files are together, from 0 to 100. */
+  const farOf = ({ step, part, file, files }) => (file * 100 + Isk.STEPS[step] + part * (Isk.STEPS[step + 1] - Isk.STEPS[step])) / files;
 
-  async function start(kind, files) {
-    if (!files.length) return;
-    const began = Date.now(), job = Isk.readingJob((news) => { if (work === mine) { mine.news = { left: 0, some: false, ...news }; Isk.refreshSheet(); } });
-    const mine = { kind, job, news: { text: 'Opening your file', part: 0, left: 0, some: false }, problem: null, found: null };
-    work = mine;
-    Isk.openSheet(reading, { touched: true, onClose: () => { job.stop(); if (work === mine) work = null; } });
+  /** What came out of it, in a few words. */
+  function inShort(draft) {
+    if (!draft) return 'All of it is on your schedule already';
+    const { classes, reviewers = [] } = draft, terms = reviewers.reduce((n, r) => n + Isk.usableCards(r.cards).length, 0), said = Isk.plural(terms, 'key term');
+    return classes ? `${Isk.plural(classes.length, 'class', 'classes')} found` : reviewers.length > 1 ? `${reviewers.length} reviewers${terms ? `, with ${said}` : ''}` : terms ? `${said} found` : 'Your notes are ready';
+  }
+
+  async function read(kind, files) {
+    const began = Date.now(), mine = work = {
+      kind, from: Isk.whatGoesIn(files), shown: 0, done: '',
+      news: { step: 0, part: 0, text: '', left: 0, some: '', name: files.length > 1 ? `${files.length} files` : files[0].name, file: 0, files: 1 },
+    };
+    const job = mine.job = Isk.readingJob((news) => { mine.news = news; });
+    // The picture follows the work at its own pace. So a quick file can be watched, and the beginning, where nothing can be measured, still moves.
+    let last = '', caughtUp = null;
+    const clock = setInterval(() => {
+      const goal = Math.max(farOf(mine.news), mine.news.step ? 0 : 11 - 11 * Math.exp((began - Date.now()) / 5000)), way = goal - mine.shown;
+      if (way > 0) mine.shown = way < 0.7 || document.hidden ? goal : mine.shown + Math.min(12, way * 0.3);
+      const now = JSON.stringify([Math.round(mine.shown), mine.news]);
+      if (now !== last) { last = now; Isk.refreshSheet(); }
+      if (caughtUp && mine.shown >= goal) { caughtUp(); caughtUp = null; }
+    }, 70);
+    job.seen = () => new Promise((done) => { caughtUp = done; });
+    Isk.openSheet(reading, { stage: true, touched: true, onClose() {
+      clearInterval(clock);
+      job.stop();
+      if (caughtUp) caughtUp();
+      if (mine.from.url) URL.revokeObjectURL(mine.from.url);
+      if (work === mine) work = null;
+    } });
     try {
-      const found = await (kind === 'schedule' ? Isk.readScheduleFiles(files, job) : Isk.readLessonFiles(files, job));
-      // Very quick files: let the sheet be seen instead of flashing by.
-      await pause(800 - (Date.now() - began));
+      const result = await (kind === 'schedule' ? Isk.readScheduleFiles(files, job) : Isk.readLessonFiles(files, job));
+      job.tell({ step: 2, part: 1 });
+      await job.seen();
       if (job.stopped) return;
-      if (kind === 'schedule') gotSchedule(found); else saveLessons(found, kind === 'quiz');
+      const draft = Isk.draftFrom(kind, result);
+      mine.done = inShort(draft);
+      Isk.refreshSheet();
+      Isk.madeIt();
+      await pause(1000);
+      if (job.stopped) return;
+      if (draft) Isk.toCheck(draft, result.pictures || result.made.flatMap((f) => f.photos)); else { Isk.closeSheet(); Isk.go('#/schedule'); }
     } catch (error) {
       if (job.stopped) return;
       if (!error.problem) console.error(error);
-      mine.problem = error.problem in PROBLEMS ? error.problem : 'other';
-      Isk.refreshSheet();
+      const problem = error.problem in PROBLEMS ? error.problem : 'other';
+      Isk.openSheet(() => failed(kind, problem));
     }
   }
 
   /* ------------------------------------------------------------------ */
-  /* What was found                                                      */
+  /* Which files, and for what                                           */
   /* ------------------------------------------------------------------ */
 
-  let note = null; // the message above a fresh upload: { kind, ids, missed, blurry, pictures, cuts, back }
+  let picked = null; // files that wait for an answer: { kind, files }
 
-  function dropNote() {
-    if (note) for (const url of note.pictures || []) URL.revokeObjectURL(url);
-    note = null;
+  function start(kind, files) {
+    if (!files.length) return;
+    if (!Isk.state.draft) { read(kind, files); return; }
+    // Something else was read before and is not saved yet. It would be lost, so that is asked first.
+    picked = { kind, files };
+    Isk.openSheet(() => Isk.sheetFrame(Isk.notSavedYet(), html`
+      <div class="reading">${Isk.mascot('hold', 'reading-sq')}<p>Check and save it first, or let the new file take its place.</p></div>`, html`
+        <button type="button" class="btn" data-do="readPicked" data-kind="${kind}">Use the new file</button>
+        <button type="button" class="btn btn-main" data-do="openDraft" data-first>Check it first</button>`));
   }
-
-  /** Already on the schedule? A name can be read a little differently in a second picture, but no room holds two classes at once. */
-  const sameClass = (a) => (b) => b.start === a.start && b.end === a.end && [...b.days].sort().join() === [...a.days].sort().join()
-    && (Isk.looksLike(Isk.subject(b.subjectId).name, a.subject) || (a.room !== '' && (b.room || '').toLowerCase() === a.room.toLowerCase()));
-
-  function gotSchedule(found) {
-    const { classes, sample } = Isk.state;
-    if (sample || !classes.length) { saveSchedule(found); return; }
-    // A second picture can be the other half of the schedule, or the one of a new term.
-    if (found.classes.every((c) => classes.some(sameClass(c)))) { Isk.closeSheet(); Isk.go('#/schedule'); Isk.toast('These classes are already on your schedule.'); return; }
-    work.found = found;
-    Isk.refreshSheet();
-  }
-
-  function askOld() {
-    const n = work.found.classes.length, old = Isk.state.classes.length;
-    return Isk.sheetFrame(`Found ${Isk.plural(n, 'class', 'classes')}`, html`
-      <div class="reading">${Isk.mascot('hold', 'reading-sq')}
-        <p>You already have ${Isk.plural(old, 'class', 'classes')} on your schedule. Is this a new schedule, or more of the same one?</p>
-      </div>`, html`
-        <button type="button" class="btn" data-do="keepOldClasses">Add to my schedule</button>
-        <button type="button" class="btn btn-main" data-do="archiveOldClasses" data-first>New, archive the old one</button>`);
-  }
-
-  function saveSchedule({ classes, missed, blurry, pictures }, archive) {
-    const fresh = Isk.dropSample(), old = Isk.state.classes, view = Isk.state.settings.schedule, ids = new Set(), first = !old.length && !Isk.state.archive.length;
-    let put = null;
-    const added = archive ? classes : classes.filter((c) => !old.some(sameClass(c)));
-    Isk.closeSheet();
-    dropNote();
-    Isk.showThisWeek();
-    Isk.update((s) => {
-      if (archive) put = Isk.putAway(s, old, Isk.archiveName());
-      const mine = Isk.joinClasses(added.map((c) => ({ id: Isk.newId(), subjectId: Isk.subjectId(c.subject, c.code), days: [...c.days], start: c.start, end: c.end, room: c.room || '', teacher: c.teacher || '', ...(!c.sure && { check: true }) })));
-      mine.forEach((c) => ids.add(c.id));
-      s.classes.push(...mine);
-      if (view === 'day') s.settings.schedule = 'week';
-    });
-    note = {
-      kind: 'schedule', ids, missed, blurry, pictures: [], archived: archive && old.length,
-      back: fresh || (() => Isk.update((s) => { s.classes = s.classes.filter((c) => !ids.has(c.id)); if (put) Isk.takeBack(s, put); s.settings.schedule = view; })),
-    };
-    const mine = note, words = `${Isk.plural(ids.size, 'class', 'classes')}${missed.length ? '' : ', all'} in place!`;
-    Isk.throwIn(ids, { first, words }).catch(console.error).then((shown) => {
-      cheer(shown ? '' : words); // or it has said so already
-      // The picture stays at hand for comparing, until the message is closed.
-      pictures.forEach((canvas, i) => canvas.toBlob((blob) => { if (blob && note === mine) { mine.pictures[i] = URL.createObjectURL(blob); Isk.render(); } canvas.width = 0; }, 'image/jpeg', 0.85));
-    });
-  }
-
-  function saveLessons({ made: found, skipped }, quiz) {
-    const fresh = Isk.dropSample(), ids = found.map(() => Isk.newId());
-    Isk.closeSheet();
-    dropNote();
-    Isk.update((s) => {
-      found.forEach((f, i) => s.reviewers.unshift({
-        id: ids[i], title: f.title || 'Notes from my pictures', subjectId: Isk.matchSubject(f.about, s.subjects), notes: f.notes, from: f.name.slice(0, 120),
-        cards: f.cards.map((c) => ({ id: Isk.newId(), term: c.term, meaning: c.meaning, streak: 0, ...(c.topic && { topic: c.topic }) })), updatedAt: Date.now() + i, studiedAt: null,
-      }));
-    });
-    const terms = found.reduce((n, f) => n + f.cards.length, 0), back = fresh || (() => Isk.update((s) => { s.reviewers = s.reviewers.filter((r) => !ids.includes(r.id)); }));
-    note = { kind: 'lesson', ids: new Set(ids), cuts: new Map(found.map((f, i) => [ids[i], f.cut])), blurry: new Set(ids.filter((id, i) => found[i].blurry)), back };
-    const left = skipped.map((s) => `${s.name} was left out: ${LEFT_OUT[s.problem] || 'could not be read'}.`).join(' ');
-    const askable = ids.filter((id) => Isk.usableCards(Isk.find('reviewers', id).cards).length);
-    if (quiz && askable.length) {
-      Isk.go('#/quizzes');
-      // One lesson: straight on to "How long?". It is made from terms, so a lesson without any stays a reviewer.
-      if (found.length === 1) Isk.run('quizMe', { dataset: { id: askable[0] } }); else Isk.toast(`${Isk.plural(askable.length, 'quiz', 'quizzes')} ready. ${left}`, { undo: back });
-    } else if (found.length === 1) { Isk.go(`#/reviewers/${ids[0]}`); if (quiz || left) Isk.toast(`${quiz ? 'I found no terms to ask about, so here are your notes. ' : ''}${left}`); }
-    else { Isk.go('#/reviewers'); Isk.toast(`${Isk.plural(found.length, 'reviewer')} made, with ${Isk.plural(terms, 'term')}. ${left}`, { undo: back }); }
-    cheer(terms ? `${Isk.plural(terms, 'term')} found!` : 'All done!');
-  }
-
-  /** Classes whose time, day or name could not be read, as long as they are not on the schedule. */
-  const stillMissed = () => note.missed.filter((m) => !Isk.state.classes.some((c) => {
-    const meets = m.days.some((d) => c.days.includes(d));
-    return m.subject ? Isk.looksLike(Isk.subject(c.subjectId).name, m.subject) && (!m.days.length || meets) : meets && c.start < m.end && m.start < c.end;
-  }));
-  const lost = (m) => (!m.subject ? 'name' : m.start ? 'day' : 'time');
-  const whenMissed = (m) => [m.days.length > 0 && Isk.dayList(m.days), m.start && Isk.timeRange(m.start, m.end)].filter(Boolean).join(' · ');
-
-  /** The squirrel on the new screen is happy with you. */
-  function cheer(words) {
-    setTimeout(() => {
-      const perch = document.querySelector('main .head-perch, main .cover-sq'), sq = perch && perch.querySelector('.sq');
-      if (!sq) return;
-      const poke = perch.querySelector('.poke');
-      Isk.hop(sq);
-      Isk.setPose(sq, 'cheer', 2200, poke ? poke.dataset.rest : 'read');
-      if (words) Isk.say(perch, words);
-    }, 260);
-  }
-
-  /** Shown above the calendar, or above the new reviewer, until it is closed. */
-  Isk.uploadNote = function (kind, id) {
-    if (!note || note.kind !== kind || (kind === 'lesson' && !note.ids.has(id))) return null;
-    const close = html`<button type="button" class="icon-btn" data-do="closeUploadNote" data-id="${id || ''}" aria-label="Close this message">${icon('close')}</button>`;
-    if (kind === 'schedule') {
-      const mine = Isk.state.classes.filter((c) => note.ids.has(c.id)), unsure = mine.filter((c) => c.check).length, missed = stillMissed();
-      if (!mine.length) return null;
-      return html`
-        <section class="notice notice-new" data-key="upload-note">
-          <p role="status"><strong>${Isk.plural(mine.length, 'class', 'classes')} added from your picture.</strong> ${unsure ? `${unsure === 1 ? 'One was' : `${unsure} were`} hard to read and ${unsure === 1 ? 'has' : 'have'} a “?”. ` : ''}${note.blurry && unsure + missed.length > 0 ? 'The picture is a little blurry, and a sharper one is read better. ' : ''}Tap a class to check or fix it.${note.archived ? ' Your old schedule is under Manage.' : ''}</p>
-          <div class="row">${note.pictures.some(Boolean) && html`<button type="button" class="btn btn-small" data-do="comparePicture">${icon('eye')}Compare</button>`}
-            ${unsure > 0 && html`<button type="button" class="btn btn-small" data-do="allRight">${icon('check')}All right</button>`}
-            <button type="button" class="btn btn-small" data-do="undoUpload">Undo</button></div>${close}
-          ${missed.length > 0 && html`<div class="notice-ask" role="group" aria-label="Classes to add yourself"><span>I could not read the ${[...new Set(missed.map(lost))].join(' or the ')} of ${missed.length === 1 ? 'this one. Tap it to add it.' : 'these. Tap one to add it.'}</span><div class="chips notice-chips">${missed.map((m) => html`<button type="button" class="chip" data-do="addMissed" data-n="${note.missed.indexOf(m)}">${[m.subject, whenMissed(m)].filter(Boolean).join(' · ')}</button>`)}</div></div>`}
-        </section>`;
-    }
-    const r = Isk.find('reviewers', id), subjects = Isk.state.subjects.slice(0, 12), cut = note.cuts.get(id);
-    return html`
-      <section class="notice notice-new notice-lesson" data-key="upload-note">
-        <p role="status"><strong>${r.cards.length ? `${Isk.plural(r.cards.length, 'term')} found in ${r.from}.` : `Your notes from ${r.from} are ready.`}</strong> ${cut && `Made from ${cut}. `}${note.blurry.has(id) ? 'Parts of it are a little blurry, so read it through once and fix what is wrong.' : 'Read it through once, because a file can be misread.'}</p>
-        ${note.ids.size === 1 && html`<div class="row"><button type="button" class="btn btn-small" data-do="undoUpload">Undo</button></div>`}${close}
-        ${!r.subjectId && subjects.length > 0 && html`<div class="notice-ask" role="group" aria-label="Which subject is it for?"><span>Which subject is it for?</span><div class="chips notice-chips">${subjects.map((s) => html`<button type="button" class="chip" data-c="${s.color}" data-do="uploadSubject" data-id="${id}" data-subject="${s.id}">${s.name}</button>`)}</div></div>`}
-      </section>`;
-  };
-
-  /** The picture and the classes that came out of it, side by side. */
-  function compare() {
-    if (!note) return '';
-    const mine = Isk.inWeekOrder(Isk.state.classes.filter((c) => note.ids.has(c.id)));
-    return Isk.sheetFrame('Compare with your picture', html`<div class="compare">
-      <div>${note.pictures.filter(Boolean).map((url) => html`<button type="button" class="compare-pic" data-do="zoomPicture" aria-label="Make the picture larger or smaller"><img src="${url}" alt="The schedule you uploaded"></button>`)}
-        <p class="hint">Tap the picture to zoom in. Tap a class to fix it.</p></div>
-      <ul class="found-list compare-list">${mine.map((c) => html`<li data-key="${c.id}"><button type="button" data-do="fixCompared" data-id="${c.id}"><strong>${Isk.className(c)}${c.check && html`<span class="check-mark" title="Hard to read">?</span>`}</strong>
-        <small>${Isk.subject(c.subjectId).code && `${Isk.subject(c.subjectId).code} · `}${Isk.dayList(c.days)} · ${Isk.timeRange(c.start, c.end)}${c.room && ` · ${c.room}`}${c.teacher && ` · ${c.teacher}`}</small></button></li>`)}${stillMissed().map((m) => html`<li><button type="button" data-do="addMissed" data-back="compare" data-n="${note.missed.indexOf(m)}"><strong>${m.subject || 'No name'}<span class="check-mark" title="Could not be read">?</span></strong><small>${whenMissed(m) && `${whenMissed(m)} · `}Not added yet: ${{ name: 'type its name', day: 'pick its day', time: 'set its time' }[lost(m)]}</small></button></li>`)}</ul></div>`,
-      html`<button type="button" class="btn btn-main" data-do="closeSheet">Done</button>`);
-  }
-
-  /** Several classes can be fixed in a row: closing the form leads back to the picture. */
-  const backToCompare = () => { if (note && location.hash.startsWith('#/schedule')) Isk.run('comparePicture'); };
 
   Isk.actions({
     upload(el) { const files = [...el.files]; el.value = ''; start(el.dataset.kind, files); },
-    readEnough() { if (work) { work.job.enough = true; work.news = { ...work.news, text: 'Finishing the page', some: false }; Isk.refreshSheet(); } },
-    keepOldClasses: () => saveSchedule(work.found, false),
-    archiveOldClasses: () => saveSchedule(work.found, true),
-    closeUploadNote(el) { if (note.kind === 'lesson' && note.ids.size > 1) note.ids.delete(el.dataset.id); else dropNote(); Isk.render(); },
-    undoUpload() {
-      const { back, kind } = note;
-      dropNote();
-      if (kind === 'lesson') Isk.go('#/reviewers');
-      back();
-      Isk.toast(kind === 'schedule' ? 'Your schedule is back to how it was.' : 'The new reviewer was removed.');
-    },
-    uploadSubject: (el) => Isk.update(() => { Isk.find('reviewers', el.dataset.id).subjectId = el.dataset.subject; }),
-    addMissed(el) {
-      const mine = note, m = mine.missed[el.dataset.n], before = new Set(Isk.state.classes.map((c) => c.id)), { back } = el.dataset;
-      Isk.openClass({ subject: m.subject, days: [...m.days], start: m.start || '', end: m.end || '', room: m.room || '', lost: lost(m) }, () => {
-        // It came out of the picture too: it is in the list, and Undo takes it back.
-        const added = Isk.state.classes.find((c) => !before.has(c.id));
-        if (added) mine.ids.add(added.id);
-        Isk.render();
-        if (back) backToCompare();
-      });
-    },
-    fixCompared: (el) => Isk.editClass(el.dataset.id, backToCompare),
-    comparePicture: () => Isk.openSheet(compare, { wide: true }),
-    zoomPicture: (el) => el.classList.toggle('is-large'),
-    readPicked(el) { const { files } = picked; start(el.dataset.kind, files); },
+    readEnough() { if (work) { work.job.enough = true; work.news = { ...work.news, text: 'Finishing the page', left: 0, some: '' }; Isk.refreshSheet(); } },
+    readPicked: (el) => read(el.dataset.kind, picked.files),
   });
 
-  /* ------------------------------------------------------------------ */
-  /* Dropping a file on the page, or pasting a screenshot                */
-  /* ------------------------------------------------------------------ */
-
-  let picked = null;
-
-  /** What it is follows from the screen. Elsewhere a picture could be either, so that is asked. */
+  /** Dropping a file on the page, or pasting a screenshot. What it is follows from the screen. Elsewhere a picture could be either, so that is asked. */
   function take(files) {
     if (!files.length || !Isk.state.welcomed || document.getElementById('sheet').open) return;
-    const pictures = files.every((f) => f.type.startsWith('image/')), { hash } = location;
-    const kind = hash.startsWith('#/schedule') ? 'schedule' : hash.startsWith('#/quizzes') ? 'quiz' : 'lesson';
+    const pictures = files.every((f) => f.type.startsWith('image/')), { hash } = location, { draft } = Isk.state;
+    const kind = hash.startsWith('#/schedule') || (hash.startsWith('#/check') && draft && draft.kind === 'schedule') ? 'schedule' : hash.startsWith('#/quizzes') ? 'quiz' : 'lesson';
     if (kind !== 'lesson' || hash.startsWith('#/reviewers') || !pictures) { start(kind, files); return; }
     picked = { files };
+    const run = draft ? 'startPicked' : 'readPicked';
     Isk.openSheet(() => Isk.sheetFrame(files.length > 1 ? 'What are these pictures?' : 'What is this picture?', html`
       <div class="add-menu">
-        <button type="button" data-do="readPicked" data-kind="schedule" data-first>${icon('calendar')}<span><strong>My class schedule</strong><small>Fill in my calendar with it</small></span></button>
-        <button type="button" data-do="readPicked" data-kind="lesson">${icon('book')}<span><strong>A lesson or notes</strong><small>Make a reviewer from it</small></span></button>
+        <button type="button" data-do="${run}" data-kind="schedule" data-first>${icon('calendar')}<span><strong>My class schedule</strong><small>Fill in my calendar with it</small></span></button>
+        <button type="button" data-do="${run}" data-kind="lesson">${icon('book')}<span><strong>A lesson or notes</strong><small>Make a reviewer from it</small></span></button>
       </div>`));
   }
+  Isk.actions({ startPicked: (el) => start(el.dataset.kind, picked.files) });
 
   const carries = (e) => e.dataTransfer && [...e.dataTransfer.types].includes('Files');
   let over = 0;

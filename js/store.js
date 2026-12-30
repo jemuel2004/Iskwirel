@@ -15,10 +15,17 @@
   /* ------------------------------------------------------------------ */
 
   const str = (v, max = 200) => (typeof v === 'string' || typeof v === 'number' ? String(v) : '').slice(0, max);
-  const list = (v, read, max = 5000) => (Array.isArray(v) ? v : []).slice(0, max).map((x) => (x && typeof x === 'object' ? read(x) : null)).filter(Boolean);
+  /** No two things in a list keep the same id: a button would not know which of them it is for. */
+  function list(v, read, max = 5000) {
+    const seen = new Set();
+    return (Array.isArray(v) ? v : []).slice(0, max).map((x) => (x && typeof x === 'object' ? read(x) : null)).filter((x) => {
+      if (x && x.id) { if (seen.has(x.id)) x.id = Isk.newId(); seen.add(x.id); }
+      return x;
+    });
+  }
   const strings = (v, max, size) => (Array.isArray(v) ? v : []).slice(0, max).map((x) => str(x, size));
   const oneOf = (v, allowed) => (allowed.includes(v) ? v : allowed[0]);
-  const id = (v) => (/^[\w-]{1,40}$/.test(v) ? String(v) : Isk.newId());
+  const id = (v) => (/^[\w-]{1,40}$/.test(str(v)) ? str(v) : Isk.newId());
   const clock = (v) => (/^([01]\d|2[0-3]):[0-5]\d$/.test(v) ? v : null);
   const day = (v) => (/^\d{4}-\d\d-\d\d$/.test(v) && Isk.ymd(Isk.fromYmd(v)) === v ? v : null);
   const count = (v, max = 1e6) => (Number.isFinite(v) ? Math.min(max, Math.max(0, Math.round(v))) : 0);
@@ -40,13 +47,31 @@
     return { ...base, answers: strings(q.answers, 20, 200) };
   };
 
+  const weekdays = (v) => [...new Set((Array.isArray(v) ? v : []).filter((d) => Number.isInteger(d) && d >= 0 && d <= 6))];
+
   /** When and where a class is. `check`: read from a picture that was hard to read, so worth a second look. */
   const meeting = (c) => {
-    const days = [...new Set((Array.isArray(c.days) ? c.days : []).filter((d) => Number.isInteger(d) && d >= 0 && d <= 6))];
+    const days = weekdays(c.days);
     if (!days.length || !clock(c.start) || !clock(c.end) || c.start >= c.end) return null;
     return { id: id(c.id), days, start: c.start, end: c.end, room: str(c.room, 60), teacher: str(c.teacher, 60), ...(c.check === true && { check: true }) };
   };
   const code = (v) => str(v, 14).trim();
+  /** A class that carries the name of its subject. */
+  const named = (c) => { const m = meeting(c); return m && { ...m, subject: str(c.subject, 60).trim(), color: oneOf(c.color, Isk.COLORS), ...(code(c.code) && { code: code(c.code) }) }; };
+
+  /** What a reviewer is made of. `from`: the file that it came from. */
+  const lesson = (v) => ({ id: id(v.id), title: str(v.title, 120), notes: str(v.notes, 50000), cards: list(v.cards, card, 1000), ...(v.from && { from: str(v.from, 120) }) });
+
+  /** What was read from a file and is not saved yet (js/screens/check.js). It carries the names of its subjects too. */
+  function draft(d) {
+    if (!d || typeof d !== 'object') return null;
+    if (d.kind === 'schedule') {
+      const classes = list(d.classes, named, 500), missed = list(d.missed, (m) => ({ id: id(m.id), subject: str(m.subject, 60).trim(), days: weekdays(m.days), start: clock(m.start), end: clock(m.end), room: str(m.room, 60) }), 100);
+      return classes.length + missed.length > 0 ? { id: id(d.id), kind: 'schedule', classes, missed, blurry: d.blurry === true, old: oneOf(d.old, ['archive', 'keep']) } : null;
+    }
+    const reviewers = list(d.reviewers, (v) => ({ ...lesson(v), subject: str(v.subject, 60).trim(), cut: str(v.cut, 200), blurry: v.blurry === true, photos: v.photos === true }), 100);
+    return reviewers.length ? { id: id(d.id), kind: 'lesson', quiz: d.quiz === true, reviewers, skipped: list(d.skipped, (s) => ({ name: str(s.name, 120), problem: str(s.problem, 30) }), 100) } : null;
+  }
 
   function readState(raw) {
     const r = raw && typeof raw === 'object' ? raw : {};
@@ -80,7 +105,7 @@
       classes: list(r.classes, (c) => { const m = meeting(c); return m && { ...m, subjectId: subject(c.subjectId) }; }, 500),
       // Classes put away. They carry the name of their subject, because the list of subjects moves on without them.
       archive: list(r.archive, (a) => {
-        const classes = list(a.classes, (c) => { const m = meeting(c); return m && { ...m, subject: str(c.subject, 60).trim(), color: oneOf(c.color, Isk.COLORS), ...(code(c.code) && { code: code(c.code) }) }; }, 500);
+        const classes = list(a.classes, named, 500);
         return classes.length ? { id: id(a.id), name: str(a.name, 60).trim(), at: stamp(a.at), classes } : null;
       }, 300),
       todos: list(r.todos, (t) => (str(t.title).trim() ? {
@@ -88,9 +113,7 @@
         due: day(t.due), time: clock(t.time), done: t.done === true, doneAt: t.done === true ? stamp(t.doneAt) : null,
       } : null)),
       reviewers: list(r.reviewers, (v) => ({
-        id: id(v.id), title: str(v.title, 120), subjectId: subject(v.subjectId), notes: str(v.notes, 50000),
-        cards: list(v.cards, card, 1000), updatedAt: stamp(v.updatedAt), studiedAt: Number.isFinite(v.studiedAt) ? v.studiedAt : null,
-        ...(v.from && { from: str(v.from, 120) }), // the file it was made from
+        ...lesson(v), subjectId: subject(v.subjectId), updatedAt: stamp(v.updatedAt), studiedAt: Number.isFinite(v.studiedAt) ? v.studiedAt : null,
         ...(v.archived === true && { archived: true }),
       }), 1000),
       quizzes: list(r.quizzes, (v) => ({
@@ -101,6 +124,7 @@
         got: count(a.got, 5000), points: Math.max(1, count(a.points, 5000)), at: stamp(a.at),
       }), 300),
       days,
+      draft: draft(r.draft),
     };
   }
 
@@ -286,18 +310,20 @@
 
   Isk.backup = function () {
     flush();
-    Isk.download(`Iskwirrel backup ${Isk.ymd(Isk.now())}.json`, JSON.stringify({ app: 'iskwirrel', data: Isk.state }, null, 1));
+    Isk.download(`Iskwirrel backup ${Isk.ymd(Isk.now())}.json`, JSON.stringify({ app: 'iskwirrel', data: { ...Isk.state, draft: undefined } }, null, 1));
   };
 
-  Isk.restore = async function (file) {
-    let parsed = null;
-    try { parsed = JSON.parse(await file.text()); } catch { /* handled below */ }
-    if (!parsed || parsed.app !== 'iskwirrel' || !parsed.data) {
-      Isk.toast('That file is not an Iskwirrel backup, so nothing was changed.');
-      return;
-    }
-    const { classes, reviewers, quizzes } = readState(parsed.data);
-    const found = [Isk.plural(classes.length, 'class', 'classes'), Isk.plural(reviewers.length, 'reviewer'), quizzes.length && Isk.plural(quizzes.length, 'quiz', 'quizzes')].filter(Boolean), last = found.pop();
-    Isk.replaceAll({ ...parsed.data, welcomed: true, noAccount: Isk.state.noAccount }, `Restored ${found.join(', ')} and ${last}.`);
+  /** What is in a backup file: the data in it, or null when it is something else. */
+  Isk.readBackup = async function (file) {
+    try {
+      const { app, data } = JSON.parse(await file.text());
+      return app === 'iskwirrel' && data ? readState(data) : null;
+    } catch { return null; }
+  };
+
+  /** Puts a backup in the place of what is here. */
+  Isk.restore = function (data) {
+    const { noAccount, draft: waiting } = Isk.state;
+    Isk.replaceAll({ ...data, welcomed: true, noAccount, draft: waiting }, 'Your backup is restored.');
   };
 })(window.Isk = window.Isk || {});

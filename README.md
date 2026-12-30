@@ -1,6 +1,6 @@
 # Iskwirrel
 
-An offline web app for organizing student schedules and creating reviewers and quizzes. Upload a picture of your schedule and it becomes a calendar. Upload a PDF or PowerPoint and it becomes a reviewer with a quiz. A squirrel named Iskwirrel welcomes you and stays with you on every screen.
+An offline web app for organizing student schedules and creating reviewers and quizzes. Upload a picture of your schedule and it becomes a calendar. Upload a PDF or PowerPoint and it becomes a reviewer with a quiz. You check the result before it is saved. A squirrel named Iskwirrel welcomes you and stays with you on every screen.
 
 It is free, it works without internet, and you do not need an account. The files you upload are read on your own device and are never sent anywhere. If you want the same classes, reviewers and scores on all your devices, you can make a free account, once accounts are [turned on](#turn-on-accounts).
 
@@ -53,22 +53,25 @@ What to know about accounts:
 
 ## Upload instead of typing
 
-**Your schedule.** Go to **Schedule** and choose **Upload schedule**. Pick a screenshot, a photo or a PDF, or several of them at once. Iskwirrel reads the subjects, days, times, rooms and teachers, and throws each class into its place in your week. Tap the screen to skip the show. For a new term, choose **Upload schedule** under **+** or **Manage**. Iskwirrel asks if the classes you have now should stay or go to the archive.
+**Your schedule.** Go to **Schedule** and choose **Upload schedule**. Pick a screenshot, a photo or a PDF, or several of them at once. Iskwirrel reads the subjects, days, times, rooms and teachers, and shows you the classes it found. After you choose **Save**, it throws each of them into its place in your week. Tap the screen to skip the show. For a new term, choose **Upload schedule** under **+** or **Manage**. Before you save, you choose if the classes you have now stay or go to the archive.
 
-**Your lessons.** Go to **Reviewers** or **Quizzes** and choose **Upload a file**. Pick a PDF, a PowerPoint (`.ppt` or `.pptx`), a Word file (`.docx`) or photos of the pages. What is in it becomes a short lesson to read, written in paragraphs, with key terms, flashcards and a quiz. From **Quizzes**, you can start the quiz right away.
+**Your lessons.** Go to **Reviewers** or **Quizzes** and choose **Upload a file**. Pick a PDF, a PowerPoint (`.ppt` or `.pptx`), a Word file (`.docx`) or photos of the pages. What is in it becomes a short lesson to read, written in paragraphs, with key terms, flashcards and a quiz. If you upload from **Quizzes**, you can start the quiz right after you save.
 
 You can also drop a file on the page, or paste a screenshot with Ctrl+V.
 
-Look through the result once, because a picture can be misread:
+**Check it before it is saved.** A picture can be misread, so nothing is saved by itself:
 
-- A class with a **?** was hard to read. Tap it to check it.
-- A class whose name, day or time could not be read is listed above the calendar. Tap it and fill in what is missing.
-- **Compare** shows your picture next to the classes, and **Undo** takes everything back.
+- While a file is read, you see how far it is. You can cancel at any time.
+- Then you see the result. A schedule stands next to your picture, as a list or as the week it will become. A lesson can be read through, with its key terms.
+- Under **Please check** are the classes that were hard to read, and those whose name, day or time is missing. Choose **Yes** if one is right, or fix it.
+- You can change, remove or add anything: names, times and rooms, or terms and their meanings.
+- **Save** keeps it, and **Discard** leaves everything as it was. Both can be undone for a few seconds.
+- If you leave the page, the result waits for you on that device. A line on the other pages leads back to it.
 
 What to expect:
 
 - Screenshots and PDFs are read best. For a photo, hold the phone straight above the page, in good light.
-- Blurry pictures can be read too. A little out of focus, or a small copy from a chat, is mostly fine. The more a schedule is blurred or shaken, the more classes get a **?** or are left for you to finish. Read a blurry lesson through once and fix what is wrong. If too little of a picture can be trusted, Iskwirrel says so and tells you how to get a better one.
+- Blurry pictures can be read too. A little out of focus, or a small copy from a chat, is mostly fine. The more a schedule is blurred or shaken, the more classes stand under **Please check**. In a blurry lesson, look for wrong words. If too little of a picture can be trusted, Iskwirrel says so and tells you how to get a better one.
 - Handwriting cannot be read. Small, pale or decorative letters are often misread.
 - Files with headings, bold terms and sentences like "Osmosis is ..." give the best reviewers. So do plain lists with one term and its meaning on each line.
 - Files with a password and older Word files (`.doc`) cannot be opened. Save a copy without the password, or as `.docx` or PDF.
@@ -77,17 +80,17 @@ What to expect:
 
 ## What it does
 
-- **Home** shows today's classes along a branch, with the squirrel standing at the current time. Below it are your to-dos and what to review next.
+- **Home** greets you under the sky of the hour, with one line about your day. Below it are today's classes, your to-dos and what to review next.
 - **Schedule** shows your week. Every class is a box with its name, time and room. Tap a class to edit, archive or delete it.
 - **On a phone**, the whole week fits on the screen. Long names are shortened to a code, which you can change under **Settings**, **Subjects**. Choose **Day** to see one day at a time.
 - **Days** have a column each. If your classes repeat, choose **Joined days** in **Settings**, and days with the same classes share one column, such as **MTH**, **TF** and **WED**.
 - **Manage**, on the Schedule page, lists all your classes. Archive or delete one or all of them. An archived schedule can be renamed and restored at any time.
 - **To do** is next to your classes. Type a to-do the way you would say it, like `Math quiz fri 3pm`, and the date is filled in for you.
-- **Reviewers** explain your lesson topic by topic, in short paragraphs: first what the topic is about, then its ideas, one leading to the next. The key terms are marked in the text. Lists, steps and tables stay lists, steps and tables only where they are easier to read that way. Under a topic can stand **In real life**, one paragraph with examples of where you meet the idea, at home or at work. What a long text says besides waits under **More from the lesson**. **Key terms** shows only the terms and their meanings, and you can hide the meanings to test yourself. There are flashcards too, and you can edit, share, print or archive a reviewer.
-- **Quizzes** come from your reviewers, so there is nothing to write. They keep to what that one lesson says: every question and every right answer comes from it, and the wrong answers are made from its other terms, meanings, names and numbers. The examples from real life are never asked. A quiz mixes questions about what a thing is, what it does and how it differs from the others, and the harder it is, the more you have to compare. Tap **Start**, then choose how long it is (5, 10 or 20 questions), how hard (**Easy**, **Average** or **Difficult**) and which kinds of questions: multiple choice, true or false, identification and enumeration. A quiz begins with the terms you know least, and after a wrong answer it tells you what is right. Passing is 75%.
+- **Reviewers** explain your lesson topic by topic, in short paragraphs: first what the topic is about, then its ideas, one leading to the next. The key terms are marked in the text. Lists, steps and tables stay lists, steps and tables only where they are easier to read that way. Under a topic can stand **In real life**, one paragraph with examples of where you meet the idea, at home or at work. What a long text says besides waits under **More from the lesson**. **Key terms** shows only the terms and their meanings, and you can hide the meanings to test yourself. There are flashcards too, and you can edit, share, print, archive or delete a reviewer. **View** opens it.
+- **Quizzes** come from your reviewers, so there is nothing to write. They keep to what that one lesson says: every question and every right answer comes from it, and the wrong answers are made from its other terms, meanings, names and numbers. The examples from real life are never asked. A quiz mixes questions about what a thing is, what it does and how it differs from the others, and the harder it is, the more you have to compare. Tap **Start**, then choose how long it is (5, 10 or 20 questions), how hard (**Easy**, **Average** or **Difficult**) and which kinds of questions: multiple choice, true or false, identification and enumeration. For two seconds you see the squirrel making it. Tap to begin at once. A quiz begins with the terms you know least, and after a wrong answer it tells you what is right. Passing is 75%.
 - **Settings** has your name, the theme, the animations, the days in the timetable, your account, your subjects and your backups.
 
-After you archive or delete something, **Undo** stays on the screen for a few seconds.
+After you archive or delete something, **Undo** stays on the screen for a few seconds. **Restore a backup** first shows what is in the file.
 
 To put your week on paper, open **Schedule** on a computer and press Ctrl+P. It fits on one page.
 
@@ -141,12 +144,13 @@ It is plain HTML, CSS and JavaScript, with nothing to install or build. Edit a f
 | `js/show.js` | The squirrel throwing new classes into the timetable |
 | `js/journey.js`, `css/tour.css` | The introduction's school day from morning to night, and how the squirrel walks through it |
 | `js/account/` | Online accounts. `keys.js` has your two keys, `rules.json` the rules for the database, `login.js` signs people up and in, and `sync.js` keeps their work the same on all devices. |
-| `js/parts.js` | Pieces shared by several screens |
-| `js/screens/` | One file for each screen. `schedule.js` draws the timetable, and `manage.js` has the class card, the Manage page and the archive. `reviewers.js` is the list of reviewers, `summary.js` one of them to read, and `editor.js` the page to change it. `tour.js` has the five steps of the introduction, and `account.js` the pages to sign up and log in. `upload.js` has the upload buttons, the progress and what happens with the result. |
+| `js/parts.js` | Pieces shared by several screens, such as the action buttons |
+| `js/making.js` | The picture for while a file is read or a quiz is made. Its styles are in `css/upload.css`. |
+| `js/screens/` | One file for each screen. `schedule.js` draws the timetable, and `manage.js` has the class card, the Manage page and the archive. `reviewers.js` is the list of reviewers, `summary.js` one of them to read, and `editor.js` the page to change it. `tour.js` has the five steps of the introduction, and `account.js` the pages to sign up and log in. `upload.js` has the upload buttons and what is seen while a file is read, and `check.js` the page where the result is checked, saved or discarded. |
 | `js/reading/` | Reading uploads. A schedule goes through `picture.js` (finds the writing and the lines), `words.js` (reads it, with `letters.js` for the letters and `sense.js` for what they most likely say) and `timetable.js` (makes classes of them). A lesson goes through `office.js`, `pages.js` (with `drawn.js` for the lines of tables and the dots of lists) or `scan.js`, then `reviewer.js`, which finds the terms and writes the notes: `# Topic`, `## Part of that topic`, paragraphs and `- ` points. `reader.js` runs it all. |
 | `vendor/` | The reading tools made by others, the network in `letters.js`, and `build.js`, which packed them |
 | `js/sample.js` | The sample data |
-| `css/base.css`, `css/screens.css`, `css/study.css` | Colors, text, buttons and forms, then the layout of each screen, then reviewers and quizzes |
+| `css/base.css`, `css/screens.css`, `css/study.css`, `css/upload.css` | Colors, text, buttons and forms, then the layout of each screen, then reviewers and quizzes, then uploads and their check |
 | `sw.js` | The offline copy. If you add a file to the app, add it to the list here too. For a new version, raise the number of `CACHE` here and of `Isk.VERSION` in `js/core.js`. If you change a file in `vendor/`, raise the number of `TOOLS`. |
 | `tests/` | Checks you can run with `node --test` |
 | `promo/` | Pictures for social media: a post, a story and a wide one, in Taglish and in English. The app itself does not use them. They are made from `promo/source/poster.html`. |

@@ -15,6 +15,7 @@
     if (page === 'quizzes') return ['quizzes', {}];
     if (page === 'quiz') return [id === 'score' ? 'quizScore' : 'quiz', {}];
     if (page === 'settings') return id === 'subjects' ? ['subjects', {}] : ['settings', { part: id }];
+    if (page === 'check') return ['check', {}];
     return ['home', {}];
   }
 
@@ -51,7 +52,10 @@
 
     if (!entered) {
       shown.gone = false;
+      const at = document.activeElement, alike = () => [...main.querySelectorAll(`[data-do="${at.dataset.do}"]`)], nth = main.contains(at) && at.dataset.do ? alike().indexOf(at) : -1;
       Isk.paint(main, view.render(params));
+      // A pressed button can go away with its line. The same one of the next line takes its place, so that the keyboard goes on from there.
+      if (nth >= 0 && !main.contains(at)) { const all = alike(), next = all[Math.min(nth, all.length - 1)]; if (next) next.focus({ preventScroll: true }); }
     } else {
       shown = { key, view, params };
       if (view.entered) view.entered(params);
@@ -60,6 +64,7 @@
       if (before) { void main.offsetWidth; main.classList.add('is-entering'); }
       document.body.classList.toggle('is-focus', Boolean(view.focus));
       document.body.classList.toggle('is-tour', name === 'tour');
+      document.body.dataset.view = name;
       document.querySelectorAll('[data-tab]').forEach((a) => {
         if (a.dataset.tab === view.tab) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
       });
@@ -129,7 +134,7 @@
   tick();
   Isk.render();
   Isk.showSaved();
-  if (Isk.state.reviewers.length) Isk.readLife();
+  if (Isk.state.reviewers.length || Isk.state.draft) Isk.readLife();
   if (Isk.noStorage) Isk.toast('This browser is blocking storage, so nothing you add will be kept.');
 
   // Offline and installable whenever it is served; opened from a file it is offline anyway.

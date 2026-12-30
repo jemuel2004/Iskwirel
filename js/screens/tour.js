@@ -56,7 +56,7 @@
   const HOW = [
     ['plus', html`<span class="tour-phone">Tap the orange + button</span><span class="tour-wide">Click Add new</span>`, html`<span class="tour-phone">It is at the bottom of every screen.</span><span class="tour-wide">It is at the top of the menu.</span>`],
     ['upload', 'Pick your file', 'A photo of your schedule, or a lesson as PDF, PowerPoint or Word.'],
-    ['clock', 'Wait a moment', 'Iskwirrel reads it and opens what it made.'],
+    ['check', 'Check it, then save', 'Iskwirrel reads it and shows you what it found.'],
     ['quiz', 'Study and test yourself', 'Read the reviewer, flip the flashcards, then take the quiz.'],
   ];
 
