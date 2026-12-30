@@ -24,7 +24,7 @@
   Isk.html = html;
   Isk.raw = (text) => new Markup(text);
 
-  Isk.VERSION = 7; // the number in sw.js as well
+  Isk.VERSION = 8; // the number in sw.js as well
 
   const ICONS = {
     home: 'M3 11l9-7.500 9 7.500M5.500 9.500V20h4.500v-6h4v6h4.500V9.500',
@@ -63,6 +63,10 @@
     offline: 'M4.500 4.500l15 15M2.500 9.300a14 14 0 0 1 3.700-2.300M10.500 5.600a14 14 0 0 1 11 3.700M5.700 13a9.500 9.500 0 0 1 4-2.300M14.500 10.800a9.500 9.500 0 0 1 3.800 2.200M9 16.400a4.800 4.800 0 0 1 5.300-.6M12 19.700v.1',
     phone: 'M7.500 3h9v18h-9zM11 18h2',
     keys: 'M3 6.500h18v11H3zM7 10.400v.1M10.500 10.400v.1M14 10.400v.1M17.500 10.400v.1M8 14h8',
+    cloud: 'M7 18.500h10.200a4.300 4.300 0 0 0 .7-8.500A6.200 6.200 0 0 0 6 9a4.800 4.800 0 0 0 1 9.500z',
+    mail: 'M3.500 5.500h17v13h-17zM4 6.500l8 6.500 8-6.500',
+    lock: 'M5.500 11h13v9.500h-13zM8.500 11V7.500a3.500 3.500 0 0 1 7 0V11M12 14.800v2',
+    logout: 'M14 4H5v16h9M10 12h10M16.500 8.500L20 12l-3.500 3.500',
     info: 'M12 3.500a8.500 8.500 0 1 0 0 17 8.500 8.500 0 0 0 0-17zM12 11.500v4.500M12 8v.1',
   };
   Isk.icon = (name) => new Markup(`<svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="${ICONS[name]}"/></svg>`);

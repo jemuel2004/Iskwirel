@@ -30,6 +30,8 @@
     </section>`;
   const what = (name, title, text) => html`<span class="set-icon">${icon(name)}</span><span class="set-text"><strong>${title}</strong>${text && html`<small>${text}</small>`}</span>`;
   const more = html`<span class="set-more">${icon('next')}</span>`;
+  /** An installed app and another browser start empty. How one's work gets there. */
+  const bring = () => (Isk.account() ? 'Log in there, and your work is back.' : Isk.accountsOn() ? 'Sign up here first and log in there, and your work comes along. Or back up here, and restore the file there.' : 'Back up here first, and restore the file there.');
 
   /* ------------------------------------------------------------------ */
   /* How the week can look, drawn with your own classes                  */
@@ -72,13 +74,14 @@
     tab: 'settings',
     entered() { if (typeof ready !== 'number') Isk.toolsKept().then(setReady); },
     render() {
-      const { name, settings, subjects } = Isk.state, still = lessMotion.matches, moving = !still && settings.motion !== 'off';
+      const { name, settings, subjects } = Isk.state, still = lessMotion.matches, moving = !still && settings.motion !== 'off', account = Isk.account();
       return html`
         ${Isk.pageHead({ title: 'Settings', pose: 'idle' })}
         <div class="settings">
-          ${group('you', 'Profile', 'How Iskwirrel greets you.', html`
+          ${group('you', 'Profile', Isk.accountsHere() ? 'Your name and your account.' : 'How Iskwirrel greets you.', html`
             <div class="set-row"><span class="avatar" aria-hidden="true">${first(name) || icon('person')}</span>
-              <div class="field"><label for="s-name">Your name</label><input id="s-name" data-input="setName" value="${name}" maxlength="40" autocomplete="given-name" placeholder="For your greeting and quiz papers"></div></div>`)}
+              <div class="field"><label for="s-name">Your name</label><input id="s-name" data-input="setName" value="${name}" maxlength="40" autocomplete="given-name" placeholder="For your greeting and quiz papers"></div></div>
+            ${Isk.accountRows(what)}`)}
 
           ${group('look', 'Appearance', 'Colors and movement.', html`
             <div class="set-row set-wrap">${what('theme', 'Theme')}${Isk.segmented('Theme', [['auto', 'Auto'], ['light', 'Light'], ['dark', 'Dark']], settings.theme, 'setTheme')}</div>
@@ -90,17 +93,18 @@
             ${subjects.length > 0 && html`<a class="set-row" href="#/settings/subjects">${what('palette', 'Subjects', 'Names, codes, colors')}
               <span class="set-dots" aria-hidden="true">${subjects.slice(0, 5).map((s) => html`<i data-c="${s.color}"></i>`)}</span>${more}</a>`}`)}
 
-          ${group('data', 'Your data', 'Everything stays on this device.', html`
+          ${group('data', 'Your data', account ? 'Saved online and on this device.' : 'Everything stays on this device.', html`
             <button type="button" class="set-row" data-do="backup">${what('download', 'Back up', 'Save everything in one file')}</button>
             <label class="set-row">${what('upload', 'Restore a backup', 'Open a file you saved before')}<input type="file" class="sr" accept=".json,application/json" data-change="restore"></label>
             ${offline()}
             <button type="button" class="set-row is-bad" data-do="askErase">${what('trash', 'Delete everything', 'Classes, to-dos, reviewers and scores')}</button>`,
-            'Nothing is sent anywhere, not even the files you upload. Clearing your browser data clears Iskwirrel too, so back up before you do that.')}
+            account ? 'The files you upload never leave this device. Only what was made from them is saved in your account.' : 'Nothing is sent anywhere, not even the files you upload. Clearing your browser data clears Iskwirrel too, so back up before you do that.')}
 
           ${group('app', 'App', 'Iskwirrel on this device.', html`
             ${!installed() && (installEvent ? html`<div class="set-row" data-key="install">${what('phone', 'Install Iskwirrel', 'Opens in its own window and works offline')}<button type="button" class="btn btn-small btn-main" data-do="install">Install</button></div>`
               : html`<button type="button" class="set-row" data-key="install" data-do="howToInstall">${what('phone', 'Install Iskwirrel', 'See how it works on this device')}${more}</button>`)}
             <button type="button" class="set-row only-keys" data-do="showKeys">${what('keys', 'Keyboard shortcuts', 'For flashcards, quizzes and adding')}${more}</button>
+            <button type="button" class="set-row" data-do="tourAgain">${what('play', 'Show the introduction', 'What Iskwirrel can do, once more')}${more}</button>
             <div class="set-row">${what('info', 'Version', `Iskwirrel ${Isk.VERSION}`)}</div>`)}
         </div>`;
     },
@@ -115,9 +119,9 @@
   function installSteps() {
     if (insideApp) return html`<p>You opened Iskwirrel inside another app, such as Messenger, and it cannot install apps.</p>
       <ol class="how-to"><li>Copy the link of this page.</li><li>Open Chrome or Safari and paste it there.</li><li>Choose Install or Add to Home screen in its menu.</li></ol>
-      <p class="hint">It starts empty there, because every browser keeps its own data. Back up here first, and restore the file there.</p>`;
+      <p class="hint">It starts empty there, because every browser keeps its own data. ${bring()}</p>`;
     if (isApple) return html`<ol class="how-to"><li>Open this page in Safari.</li><li>Tap Share, then Add to Home Screen.</li><li>Open Iskwirrel from your Home Screen.</li></ol>
-      <p class="hint">It is worth doing: Safari may clear the data of websites that you have not opened for about a week, but not of apps on your Home Screen. The app starts empty, so back up here first and restore the file there.</p>`;
+      <p class="hint">It is worth doing: Safari may clear the data of websites that you have not opened for about a week, but not of apps on your Home Screen. The app starts empty. ${bring()}</p>`;
     if (location.protocol === 'file:') return html`<p>You opened Iskwirrel straight from a file. That works offline already.</p><p>To install it as an app, open <b>start.bat</b> in its folder, or put it on a website first.</p>`;
     return html`<ol class="how-to"><li>Open the menu of your browser.</li><li>Choose Install or Add to Home screen.</li><li>Open Iskwirrel like any other app.</li></ol>`;
   }
@@ -145,11 +149,11 @@
     howToInstall: () => Isk.openSheet(() => Isk.sheetFrame('Install Iskwirrel', html`<div class="install">${installSteps()}</div>`, insideApp && html`<button type="button" class="btn btn-main" data-do="copyLink" data-first>${icon('paste')}Copy the link</button>`)),
     copyLink: async () => Isk.toast(await Isk.copy(location.href.split('#')[0]) ? 'Link copied. Paste it in Chrome or Safari.' : 'This browser would not let me copy the link.'),
     showKeys: () => Isk.openSheet(() => Isk.sheetFrame('Keyboard shortcuts', html`<dl class="keys">${KEYS.map(([keys, does]) => html`<div><dt>${keys.map((k) => html`<kbd>${k}</kbd> `)}</dt><dd>${does}</dd></div>`)}</dl>`)),
-    askErase: () => Isk.openSheet(() => Isk.sheetFrame('Delete everything?', html`<p>This removes your classes, to-dos, reviewers, quizzes, scores and everything in the archive from this device. If you might want them later, back up to a file first.</p>`,
+    askErase: () => Isk.openSheet(() => Isk.sheetFrame('Delete everything?', html`<p>This removes your classes, to-dos, reviewers, quizzes, scores and everything in the archive from ${Isk.account() ? 'your account, so from all your devices' : 'this device'}. If you might want them later, back up to a file first.</p>`,
       html`<button type="button" class="btn" data-do="closeSheet" data-first>Keep my data</button><button type="button" class="btn btn-bad" data-do="erase">Delete everything</button>`)),
     erase() {
       Isk.closeSheet();
-      Isk.replaceAll({ name: Isk.state.name, settings: Isk.state.settings, welcomed: true }, 'Everything was deleted.');
+      Isk.replaceAll(Isk.freshStart(), 'Everything was deleted.');
       Isk.go('#/home');
     },
     async install() {

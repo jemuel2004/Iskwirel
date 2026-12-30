@@ -6,7 +6,8 @@
  *   Isk.squirrel('wave')                  -> SVG markup
  *   Isk.setPose(element, 'cheer', 1800)   -> cheer, then settle back to idle
  *
- * Poses: idle, wave, throw, read, think, cheer, oops, hold, sleep, run
+ * Poses: idle, wave, throw, read, think, cheer, oops, hold, sleep, run, and for the introduction
+ * and the account pages: glide (under a leaf), juggle, hide (paws on the eyes) and peek
  * All movement lives in css/squirrel.css, except the swing of a throw (Isk.toss).
  */
 (function (Isk) {
@@ -47,6 +48,16 @@
         <path class="sq-limb" d="M177 146Q191 168 173 186"/><circle class="sq-paw" cx="172" cy="187" r="9"/>
       </g>
 
+      <g data-for="glide">
+        <path d="M143 -84V44" fill="none" stroke="var(--leaf-2)" stroke-width="8" stroke-linecap="round"/>
+        <path class="sq-limb" d="M124 66Q124 22 135 0M162 66Q162 18 152 -8"/><circle class="sq-paw" cx="136" cy="-3" r="10"/><circle class="sq-paw" cx="150" cy="-14" r="10"/>
+        <g class="sq-leaf">
+          <path fill="var(--leaf-1)" d="M20 -84C34 -150 90 -182 143 -182 196 -182 252 -150 266 -84L238 -98 226 -76 199 -95 184 -70 163 -90 143 -66 123 -90 102 -70 87 -95 60 -76 48 -98Z"/>
+          <path fill="var(--leaf-2)" d="M143 -182C196 -182 252 -150 266 -84L238 -98 226 -76 199 -95 184 -70 163 -90 143 -66Z"/>
+          <path d="M143 -180L102 -72M143 -180L60 -78M143 -180L22 -86M143 -180L184 -72M143 -180L226 -78M143 -180L264 -86M143 -180V-68" fill="none" stroke="#fff" stroke-opacity=".28" stroke-width="3" stroke-linecap="round"/>
+        </g>
+      </g>
+
       <g class="sq-head">
         <g class="sq-ear sq-ear-l">
           <path fill="var(--sq-deep)" d="M93 26C88 14 91 4 97 -4C99 2 102 4 107 2C107 10 109 16 113 22Z"/>
@@ -65,13 +76,17 @@
         <ellipse cx="106" cy="109" rx="9" ry="6" fill="var(--sq-blush)" opacity=".75"/>
         <ellipse cx="180" cy="109" rx="9" ry="6" fill="var(--sq-blush)" opacity=".75"/>
 
-        <g class="sq-eyes" data-for="idle wave throw read think oops">
-          <g class="sq-look">
+        <g class="sq-eyes">
+          <g class="sq-look" data-for="idle wave throw read think oops glide juggle">
             <ellipse cx="120" cy="86" rx="9" ry="11" fill="var(--sq-ink)"/>
             <ellipse cx="166" cy="86" rx="9" ry="11" fill="var(--sq-ink)"/>
             <circle cx="123.500" cy="81.500" r="3.400" fill="#fff"/><circle cx="117" cy="91" r="1.700" fill="#fff"/>
             <circle cx="169.500" cy="81.500" r="3.400" fill="#fff"/><circle cx="163" cy="91" r="1.700" fill="#fff"/>
           </g>
+        </g>
+        <g data-for="peek">
+          <ellipse cx="167" cy="84" rx="9" ry="11" fill="var(--sq-ink)"/><circle cx="164.500" cy="80" r="3.400" fill="#fff"/><circle cx="171" cy="88" r="1.700" fill="#fff"/>
+          <path class="sq-line sq-thin" d="M156 66Q167 58 178 65"/>
         </g>
         <g data-for="cheer hold" class="sq-line">
           <path d="M110 89Q120 75 130 89"/><path d="M156 89Q166 75 176 89"/>
@@ -87,11 +102,11 @@
         </g>
 
         <path fill="var(--sq-ink)" d="M136.500 98.500H149.500Q152.500 98.500 151 101.500L145.500 107.500Q143 109.500 140.500 107.500L135 101.500Q133.500 98.500 136.500 98.500Z"/>
-        <g data-for="idle read hold">
+        <g data-for="idle read hold hide peek">
           <path fill="#fff" stroke="var(--sq-shade)" stroke-width="1" d="M136.500 114H149.500V123Q149.500 125.500 147 125.500H139Q136.500 125.500 136.500 123ZM143 115V125"/>
           <path class="sq-line sq-thin" d="M143 108V113Q136 121 129 114M143 113Q150 121 157 114"/>
         </g>
-        <g data-for="wave throw cheer">
+        <g data-for="wave throw cheer glide juggle">
           <path fill="#8c3320" d="M129 111Q143 117 157 111Q155 130 143 130Q131 130 129 111Z"/>
           <path fill="#fff" d="M137.500 113.700Q143 114.700 148.500 113.700V118Q148.500 119.500 147 119.500H139Q137.500 119.500 137.500 118Z"/>
           <path fill="#f08c78" d="M134.500 124Q143 119.500 151.500 124Q148 130 143 130Q138 130 134.500 124Z"/>
@@ -110,7 +125,16 @@
       <g class="sq-arm sq-arm-think" data-for="think">
         <path class="sq-limb" d="M177 148Q192 166 164 143"/><circle class="sq-paw" cx="161" cy="138" r="9"/>
       </g>
-      <g data-for="cheer">
+      <g class="sq-arm sq-cover" data-for="hide peek">
+        <path class="sq-limb-edge" d="M100 166Q78 132 113 98"/><path class="sq-limb" d="M100 166Q78 132 113 98"/><ellipse class="sq-paw" cx="119" cy="86" rx="15.500" ry="13.500" transform="rotate(-20 119 86)"/><path class="sq-toes" d="M113 77l3 7M121 74l1 8M129 76l-2 7"/>
+      </g>
+      <g class="sq-arm sq-cover" data-for="hide">
+        <path class="sq-limb-edge" d="M186 166Q208 132 173 98"/><path class="sq-limb" d="M186 166Q208 132 173 98"/><ellipse class="sq-paw" cx="167" cy="86" rx="15.500" ry="13.500" transform="rotate(20 167 86)"/><path class="sq-toes" d="M173 77l-3 7M165 74l-1 8M157 76l2 7"/>
+      </g>
+      <g class="sq-arm sq-cover" data-for="peek">
+        <path class="sq-limb-edge" d="M186 168Q206 146 183 120"/><path class="sq-limb" d="M186 168Q206 146 183 120"/><ellipse class="sq-paw" cx="177" cy="109" rx="15.500" ry="13.500" transform="rotate(20 177 109)"/><path class="sq-toes" d="M183 100l-3 7M175 97l-1 8M167 99l2 7"/>
+      </g>
+      <g data-for="cheer juggle">
         <g class="sq-arm sq-arm-up-l"><path class="sq-limb" d="M109 150Q78 146 74 112"/><circle class="sq-paw" cx="73" cy="108" r="10"/></g>
         <g class="sq-arm sq-arm-up-r"><path class="sq-limb" d="M176 150Q207 146 211 112"/><circle class="sq-paw" cx="212" cy="108" r="10"/></g>
       </g>

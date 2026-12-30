@@ -35,6 +35,8 @@
 .sq-foot, .sq-foot-far { fill: none; stroke: var(--sq-deep); stroke-width: 11; stroke-linecap: round; }
 .sq-line { fill: none; stroke: var(--sq-ink); stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
 .sq-thin { stroke-width: 3.4; }
+.sq-limb-edge { fill: none; stroke: var(--sq-dark); stroke-width: 25; stroke-linecap: round; }
+.sq-toes { fill: none; stroke: var(--sq-light); stroke-width: 2.6; stroke-linecap: round; }
 .sq-glasses { fill: rgba(255, 255, 255, .28); stroke: var(--sq-ink); stroke-width: 3.6; stroke-linecap: round; }
 
 /* Which parts belong to which pose */
@@ -46,7 +48,11 @@
 .sq[data-pose="think"] [data-for~="think"],
 .sq[data-pose="cheer"] [data-for~="cheer"],
 .sq[data-pose="oops"]  [data-for~="oops"],
-.sq[data-pose="hold"]  [data-for~="hold"] { display: inline; }
+.sq[data-pose="hold"]  [data-for~="hold"],
+.sq[data-pose="glide"] [data-for~="glide"],
+.sq[data-pose="juggle"] [data-for~="juggle"],
+.sq[data-pose="hide"]  [data-for~="hide"],
+.sq[data-pose="peek"]  [data-for~="peek"] { display: inline; }
 
 /* Joints */
 .sq-all { transform-origin: 142px 226px; }
@@ -57,13 +63,17 @@
 .sq-ear-r { transform-origin: 172px 58px; transition: transform .25s; animation: sq-ear 5.3s ease-in-out infinite; }
 .sq-eyes { transform-origin: 143px 87px; animation: sq-blink 4.7s linear infinite; }
 .sq-look { transform: translate(var(--look-x, 0), var(--look-y, 0)); transition: transform .12s ease-out; }
-.sq-arm-wave { transform-origin: 177px 150px; animation: sq-wave .42s ease-in-out infinite alternate; }
+.sq-arm-wave { transform-origin: 177px 150px; }
 .sq-arm-throw { transform-origin: 177px 150px; transform: rotate(96deg); }
-.sq-arm-up-l { transform-origin: 109px 150px; animation: sq-pump-l .3s ease-in-out infinite alternate; }
-.sq-arm-up-r { transform-origin: 176px 150px; animation: sq-pump-r .3s ease-in-out infinite alternate; }
+.sq-arm-up-l { transform-origin: 109px 150px; }
+.sq-arm-up-r { transform-origin: 176px 150px; }
 .sq-lace { transform-origin: 143px 130px; animation: sq-sway 2.9s ease-in-out infinite alternate-reverse; }
 
+/* What belongs to one pose moves only in that pose. In Chrome, a hidden part that goes on moving keeps the phone busy. */
+.sq[data-pose="wave"] .sq-arm-wave { animation: sq-wave .42s ease-in-out infinite alternate; }
 .sq[data-pose="wave"] .sq-head { animation: sq-tilt 1.1s ease-in-out infinite alternate; }
+.sq[data-pose="cheer"] .sq-arm-up-l { animation: sq-pump-l .3s ease-in-out infinite alternate; }
+.sq[data-pose="cheer"] .sq-arm-up-r { animation: sq-pump-r .3s ease-in-out infinite alternate; }
 .sq[data-pose="cheer"] .sq-all { animation: sq-jump .62s cubic-bezier(.3, .1, .4, 1) infinite; }
 .sq[data-pose="cheer"] .sq-tail { animation-duration: .31s; }
 .sq[data-pose="think"] .sq-look { transform: translate(3px, -4px); }
@@ -73,6 +83,14 @@
 .sq[data-pose="oops"] .sq-head { animation: none; transform: rotate(-5deg) translateY(4px); }
 .sq[data-pose="oops"] .sq-ear-l { transform: rotate(-32deg); }
 .sq[data-pose="oops"] .sq-ear-r { transform: rotate(32deg); animation: none; }
+.sq[data-pose="juggle"] .sq-arm-up-l, .sq[data-pose="juggle"] .sq-arm-up-r { animation: sq-toss .72s ease-in-out infinite; }
+.sq[data-pose="juggle"] .sq-arm-up-r { animation-delay: -.36s; }
+.sq[data-pose="juggle"] .sq-look { animation: sq-follow 1.44s ease-in-out infinite; }
+.sq[data-pose="glide"] .sq-shadow { opacity: 0; }
+.sq[data-pose="glide"] .sq-feet { transform: translateY(9px); }
+.sq[data-pose="glide"] .sq-look { transform: translate(0, 4px); }
+.sq[data-pose="hide"] .sq-head { animation: none; transform: rotate(-2deg) translateY(3px); }
+.sq-cover { animation: sq-cover .2s ease-out; }
 .sq.is-hopping .sq-all { animation: sq-jump .62s cubic-bezier(.3, .1, .4, 1); }
 
 .sq-nap { transform-origin: 122px 160px; animation: sq-nap 2.8s ease-in-out infinite alternate; }
@@ -98,6 +116,9 @@
 @keyframes sq-wave { from { transform: rotate(-9deg); } to { transform: rotate(17deg); } }
 @keyframes sq-pump-l { from { transform: rotate(5deg); } to { transform: rotate(-9deg); } }
 @keyframes sq-pump-r { from { transform: rotate(-5deg); } to { transform: rotate(9deg); } }
+@keyframes sq-toss { 0%, 100% { transform: translateY(9px); } 45% { transform: translateY(-9px); } }
+@keyframes sq-follow { 0%, 100% { transform: translate(4px, -4px); } 50% { transform: translate(-4px, -5px); } }
+@keyframes sq-cover { from { transform: translateY(34px); } }
 @keyframes sq-jump {
   0%, 100% { transform: scale(1.05, .93); }
   22% { transform: translateY(-14px) scale(.96, 1.06); }

@@ -1,6 +1,6 @@
-/* Everything a student saves lives here, in this browser's localStorage.
- * No account and no server. Change data only through Isk.update(), which
- * saves it and redraws the screen.
+/* Everything a student saves lives here, in this browser's localStorage. That works
+ * without internet and without an account. With one, js/account/sync.js keeps a copy online.
+ * Change data only through Isk.update(), which saves it and redraws the screen.
  */
 (function (Isk) {
   'use strict';
@@ -61,7 +61,9 @@
     return {
       version: 1,
       name: str(r.name, 40).trim(),
-      welcomed: r.welcomed === true,
+      toured: r.toured === true || r.welcomed === true, // has seen or skipped the introduction
+      welcomed: r.welcomed === true, // is inside, with an account or without
+      noAccount: r.noAccount === true, // does not want one, so it is not offered again
       sample: r.sample === true,
       setupHidden: r.setupHidden === true,
       settings: {
@@ -132,6 +134,7 @@
       if (!warned) Isk.toast('Could not save on this device. Storage may be full or blocked by the browser.');
       warned = true;
     }
+    Isk.afterSave();
   }
 
   /** Change the data, save it, redraw. */
@@ -187,11 +190,14 @@
     Isk.toast(message, { undo: () => { Isk.state = before; save(); Isk.applySettings(); Isk.render(); } });
   };
 
+  /** Nothing in it, but for the same person on the same device. */
+  Isk.freshStart = () => { const { name, settings, noAccount } = Isk.state; return { name, settings, noAccount, welcomed: true }; };
+
   /** The example data makes way as soon as something real is uploaded. Gives a way back. */
   Isk.dropSample = function () {
     if (!Isk.state.sample) return null;
     const before = Isk.state;
-    Isk.state = readState({ name: before.name, settings: before.settings, welcomed: true });
+    Isk.state = readState(Isk.freshStart());
     return () => { Isk.state = before; save(); Isk.render(); };
   };
 
@@ -292,6 +298,6 @@
     }
     const { classes, reviewers, quizzes } = readState(parsed.data);
     const found = [Isk.plural(classes.length, 'class', 'classes'), Isk.plural(reviewers.length, 'reviewer'), quizzes.length && Isk.plural(quizzes.length, 'quiz', 'quizzes')].filter(Boolean), last = found.pop();
-    Isk.replaceAll({ ...parsed.data, welcomed: true }, `Restored ${found.join(', ')} and ${last}.`);
+    Isk.replaceAll({ ...parsed.data, welcomed: true, noAccount: Isk.state.noAccount }, `Restored ${found.join(', ')} and ${last}.`);
   };
 })(window.Isk = window.Isk || {});

@@ -2,7 +2,7 @@
 
 An offline web app for organizing student schedules and creating reviewers and quizzes. Upload a picture of your schedule and it becomes a calendar. Upload a PDF or PowerPoint and it becomes a reviewer with a quiz. A squirrel named Iskwirrel welcomes you and stays with you on every screen.
 
-There is no account and nothing to pay. What you add or upload stays in your browser and is not sent anywhere.
+It is free, it works without internet, and you do not need an account. The files you upload are read on your own device and are never sent anywhere. If you want the same classes, reviewers and scores on all your devices, you can make a free account, once accounts are [turned on](#turn-on-accounts).
 
 ## Open it
 
@@ -19,6 +19,37 @@ On a Mac or Linux computer, run `node server.js --open` instead of `start.bat`.
 The browser inside Messenger or Facebook is one of those separate places, and it cannot install apps. If someone sends you the link there, open it in Chrome or Safari first.
 
 **To update a website**, put the new folder in the same place. People see the new version the second time they open it, and what they added stays.
+
+## The first time
+
+A short introduction in five steps shows what Iskwirrel is, what it can do and how it works. Go on with **Next**, a swipe, the arrow keys or the dots, or choose **Skip**. At the last step you sign up, log in, or use the app without an account.
+
+The introduction comes only once. To see it again, go to **Settings** and choose **Show the introduction**. If you used Iskwirrel before it had an introduction, you will not be stopped by it.
+
+## Turn on accounts
+
+Accounts are off until you connect them to a Firebase project of your own. Firebase is a service of Google that keeps the passwords and the saved work. Its free plan needs no credit card. You do this once, and it takes about ten minutes.
+
+1. Open the [Firebase console](https://console.firebase.google.com), log in with your Google account and create a project. You do not need Google Analytics.
+2. In the menu, open **Databases & Storage**, then **Realtime Database**, and choose **Create database**. Pick the place nearest to your users (for the Philippines, Singapore), then **Start in locked mode**.
+3. Open the **Rules** tab. Replace everything in it with the content of `js/account/rules.json`, then choose **Publish**. These rules let people reach only their own data, so do not skip this step.
+4. In the menu, open **Security**, then **Authentication**. Under **Sign-in method**, choose **Email/Password**, turn it on and save.
+5. Go to the project overview and add an app: choose the **Web** icon, type a name, then **Register app**. Firebase now shows a `firebaseConfig` with several values.
+6. Copy `apiKey` and `databaseURL` into `js/account/keys.js`, between the quotes.
+7. Open the app and try **Sign up**. If it works, put the folder on your website again.
+
+If the `databaseURL` is missing in step 5, copy the address that starts with `https://` from the top of the Realtime Database page. Google may move or rename a menu, so look for the same words if something is in another place.
+
+GitHub or Google may warn you that a key is public. For this kind of key that is normal, because every visitor's browser needs it. The passwords and the rules from step 3 protect the accounts.
+
+What to know about accounts:
+
+- **Saved online:** the email, the name, classes, to-dos, reviewers, quizzes, scores and the study settings. A reviewer contains text from your lesson, so that text is saved online too. **Never sent:** the uploaded files themselves. The theme stays on each device.
+- Everything still works without internet. Changes are sent when the connection is back.
+- When you log in on a device that already has work on it, Iskwirrel asks if that work belongs to your account.
+- As the owner of the Firebase project, you can see in its console who has an account and what it has saved. Passwords cannot be read there. Tell your users about this if you share the app.
+- People can change their password, log out, or delete their account with everything it saved, all under **Settings**.
+- The free plan stores up to 1 GB, sends up to 10 GB a month and allows 100 open connections at a time. That is enough for a class or a school project.
 
 ## Upload instead of typing
 
@@ -54,7 +85,7 @@ What to expect:
 - **To do** is next to your classes. Type a to-do the way you would say it, like `Math quiz fri 3pm`, and the date is filled in for you.
 - **Reviewers** explain your lesson topic by topic, in short paragraphs: first what the topic is about, then its ideas, one leading to the next. The key terms are marked in the text. Lists, steps and tables stay lists, steps and tables only where they are easier to read that way. Under a topic can stand **In real life**, one paragraph with examples of where you meet the idea, at home or at work. What a long text says besides waits under **More from the lesson**. **Key terms** shows only the terms and their meanings, and you can hide the meanings to test yourself. There are flashcards too, and you can edit, share, print or archive a reviewer.
 - **Quizzes** come from your reviewers, so there is nothing to write. They keep to what that one lesson says: every question and every right answer comes from it, and the wrong answers are made from its other terms, meanings, names and numbers. The examples from real life are never asked. A quiz mixes questions about what a thing is, what it does and how it differs from the others, and the harder it is, the more you have to compare. Tap **Start**, then choose how long it is (5, 10 or 20 questions), how hard (**Easy**, **Average** or **Difficult**) and which kinds of questions: multiple choice, true or false, identification and enumeration. A quiz begins with the terms you know least, and after a wrong answer it tells you what is right. Passing is 75%.
-- **Settings** has your name, the theme, the animations, the days in the timetable, your subjects and your backups.
+- **Settings** has your name, the theme, the animations, the days in the timetable, your account, your subjects and your backups.
 
 After you archive or delete something, **Undo** stays on the screen for a few seconds.
 
@@ -84,7 +115,7 @@ Stages of mitosis:
 
 ## Good to know
 
-- Clearing your browser data also clears Iskwirrel. Back up to a file now and then, and always before you change browsers or devices.
+- Without an account, your work is only in this browser, and clearing the browser data also clears Iskwirrel. Back up to a file now and then, and always before you change browsers or devices.
 - It cannot remind you while it is closed.
 - Reviewers and quizzes are put together from the words of your own file, by fixed rules and not by AI. Where the rules are not sure how a sentence goes, they quote your file. If a reviewer has a mistake, its quiz will too.
 - A quiz can be shorter than you asked for. Each fact is asked twice at most, so a lesson with few facts gives few questions.
@@ -108,8 +139,10 @@ It is plain HTML, CSS and JavaScript, with nothing to install or build. Edit a f
 | `js/store.js` | Saving, backing up and restoring data |
 | `js/squirrel.js`, `css/squirrel.css` | The squirrel's drawing, poses and movement |
 | `js/show.js` | The squirrel throwing new classes into the timetable |
+| `js/journey.js`, `css/tour.css` | The introduction's school day from morning to night, and how the squirrel walks through it |
+| `js/account/` | Online accounts. `keys.js` has your two keys, `rules.json` the rules for the database, `login.js` signs people up and in, and `sync.js` keeps their work the same on all devices. |
 | `js/parts.js` | Pieces shared by several screens |
-| `js/screens/` | One file for each screen. `schedule.js` draws the timetable, and `manage.js` has the class card, the Manage page and the archive. `reviewers.js` is the list of reviewers, `summary.js` one of them to read, and `editor.js` the page to change it. `upload.js` has the upload buttons, the progress and what happens with the result. |
+| `js/screens/` | One file for each screen. `schedule.js` draws the timetable, and `manage.js` has the class card, the Manage page and the archive. `reviewers.js` is the list of reviewers, `summary.js` one of them to read, and `editor.js` the page to change it. `tour.js` has the five steps of the introduction, and `account.js` the pages to sign up and log in. `upload.js` has the upload buttons, the progress and what happens with the result. |
 | `js/reading/` | Reading uploads. A schedule goes through `picture.js` (finds the writing and the lines), `words.js` (reads it, with `letters.js` for the letters and `sense.js` for what they most likely say) and `timetable.js` (makes classes of them). A lesson goes through `office.js`, `pages.js` (with `drawn.js` for the lines of tables and the dots of lists) or `scan.js`, then `reviewer.js`, which finds the terms and writes the notes: `# Topic`, `## Part of that topic`, paragraphs and `- ` points. `reader.js` runs it all. |
 | `vendor/` | The reading tools made by others, the network in `letters.js`, and `build.js`, which packed them |
 | `js/sample.js` | The sample data |

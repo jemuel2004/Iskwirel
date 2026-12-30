@@ -29,7 +29,7 @@ test('every file saved for offline use exists', () => {
 });
 
 test('every script and style in the folder is loaded by index.html', () => {
-  const onDisk = [...inFolder('js', '.js'), ...inFolder('js/screens', '.js'), ...inFolder('js/reading', '.js'), ...inFolder('js/life', '.js'), ...inFolder('css', '.css')];
+  const onDisk = [...inFolder('js', '.js'), ...inFolder('js/screens', '.js'), ...inFolder('js/reading', '.js'), ...inFolder('js/life', '.js'), ...inFolder('js/account', '.js'), ...inFolder('css', '.css')];
   assert.deepEqual(onDisk.filter((file) => !linked.includes(file)), []);
 });
 
@@ -56,11 +56,23 @@ test('an older iPhone can read every script', () => {
   for (const file of ['sw.js', ...linked.filter((f) => f.endsWith('.js'))]) read(file).split('\n').forEach((line, i) => { const found = line.match(late); assert.ok(!found, `${file}:${i + 1}: an iPhone before iOS 16.4 does not know "${found && found[0]}"`); });
 });
 
-test('nothing is loaded from the internet', () => {
+test('nothing is loaded from the internet, and only the accounts talk to a server', () => {
+  const asks = [];
   for (const file of ['index.html', 'sw.js', ...linked.filter((f) => /\.(css|js)$/.test(f))]) {
-    const addresses = (read(file).match(/https?:\/\/[^\s"'`)]+/g) || []).filter((a) => !a.startsWith('http://www.w3.org/'));
-    assert.deepEqual(addresses, [], file);
+    const text = read(file), addresses = (text.match(/https?:\/\/[^\s"'`)]+/g) || []).filter((a) => !a.startsWith('http://www.w3.org/'));
+    if (file === 'js/account/keys.js') continue; // the address of the owner's own database stands there
+    assert.deepEqual(addresses.map((a) => new URL(a).hostname), file === 'js/account/login.js' ? ['identitytoolkit.googleapis.com', 'securetoken.googleapis.com'] : [], file);
+    if (/\bfetch\(|XMLHttpRequest|sendBeacon|WebSocket|EventSource|\baskServer\b/.test(text)) asks.push(file);
   }
+  // The reader fetches its own tools from vendor/, and sw.js keeps the app itself.
+  assert.deepEqual(asks.sort(), ['js/account/login.js', 'js/account/sync.js', 'js/reading/reader.js', 'sw.js']);
+});
+
+test('the uploaded keys are only the two that everybody may see', () => {
+  const { KEYS } = new Function('window', `${read('js/account/keys.js')}; return window.Isk;`)({});
+  assert.ok('apiKey' in KEYS && 'databaseURL' in KEYS);
+  assert.doesNotMatch(read('js/account/keys.js'), /private_key|client_secret|BEGIN [A-Z ]*KEY/, 'a secret key of the owner must never be in a website');
+  if (KEYS.databaseURL) assert.match(KEYS.databaseURL, /^https:\/\//);
 });
 
 test('the number of the version is the same everywhere, so that the app knows when it was updated', () => {

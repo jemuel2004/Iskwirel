@@ -1,4 +1,4 @@
-/* The example data behind "Look around first" on the welcome screen.
+/* The example data behind "Look around with sample data" on Home.
    Due dates are counted from today, so it never looks out of date. */
 (function (Isk) {
   'use strict';

@@ -1,4 +1,4 @@
-/* Welcome (first visit) and Home. */
+/* Home: what is now and next, the first steps, and what to study. */
 (function (Isk) {
   'use strict';
   const { html, icon } = Isk;
@@ -9,70 +9,23 @@
     return h < 5 ? 'Magandang gabi' : h < 11 ? 'Magandang umaga' : h < 13 ? 'Magandang tanghali' : h < 18 ? 'Magandang hapon' : 'Magandang gabi';
   };
 
-  /* ------------------------------------------------------------------ */
-  /* Welcome: one optional question, then straight in                    */
-  /* ------------------------------------------------------------------ */
-
-  Isk.view('welcome', {
-    title: 'Welcome',
-    focus: true,
-    render: () => html`
-      <div class="welcome" data-sky="${Isk.sky(Isk.now())}">
-        <div class="welcome-art" id="welcome-art">
-          <span class="sun" aria-hidden="true"></span>
-          ${Isk.scenery}
-          <span class="leaf leaf-1" aria-hidden="true"></span><span class="leaf leaf-2" aria-hidden="true"></span><span class="leaf leaf-3" aria-hidden="true"></span>
-          <div class="branch-line" aria-hidden="true">${Isk.branch}</div>
-          ${Isk.board}
-          <div class="runner" id="welcome-runner">
-            ${Isk.bubble}
-            <button type="button" class="poke" data-do="showAgain" aria-label="What do you do, Iskwirrel?">${Isk.mascot('idle')}</button>
-          </div>
-        </div>
-        <form class="welcome-card" data-submit="start">
-          <h1 tabindex="-1">Iskwirrel</h1>
-          <p class="welcome-lead">Upload your class schedule and your lessons. I turn them into a calendar, reviewers and quizzes, even without internet. There is no account to make.</p>
-          <div class="field">
-            <label for="your-name">What should I call you? <span class="optional">optional</span></label>
-            <input id="your-name" name="name" maxlength="40" autocomplete="given-name" placeholder="Your name">
-          </div>
-          <button class="btn btn-main btn-big">Get started</button>
-          <button type="button" class="btn btn-quiet" data-do="lookAround">Look around with sample data</button>
-        </form>
-      </div>`,
-    mounted(params, main, entered) {
-      if (!entered) return;
-      const art = document.getElementById('welcome-art'), runner = document.getElementById('welcome-runner');
-      Isk.runIn(runner, runner.querySelector('.sq'), { greet: 'Hi, I’m Iskwirrel!' }).then(() => setTimeout(() => Isk.fillBoard(art), Isk.calm() ? 0 : 2000));
-    },
-  });
-
-  /** The squirrel cheers and dashes off, then meets you on Home. */
-  function leaveWelcome(change) {
-    const runner = document.getElementById('welcome-runner');
-    const go = () => {
-      Isk.update(change);
-      Isk.applySettings();
-      Isk.go('#/home');
-      if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
-    };
-    if (Isk.calm()) { go(); return; }
-    runner.querySelector('.sq').dataset.pose = 'run';
-    runner.animate([{ translate: '0 0' }, { translate: `${innerWidth}px 0` }], { duration: 620, easing: 'cubic-bezier(.5,0,.9,.6)', fill: 'forwards' }).onfinish = go;
-  }
-
   Isk.actions({
-    start: (form) => {
-      const name = form.elements.name.value.trim();
-      leaveWelcome((s) => { s.name = name; s.welcomed = true; });
+    tellName(form) {
+      const name = form.elements.name.value.trim(), runner = document.getElementById('home-runner');
+      if (!name) { form.elements.name.focus(); return; }
+      Isk.update((s) => { s.name = name; });
+      scrollTo({ top: 0, behavior: Isk.calm() ? 'auto' : 'smooth' });
+      Isk.setPose(runner.querySelector('.sq'), 'cheer', 1500, runner.querySelector('.poke').dataset.rest);
+      Isk.say(runner, `Nice to meet you, ${name}!`, 3600);
     },
-    lookAround: () => {
-      const name = document.getElementById('your-name').value.trim();
-      leaveWelcome(() => { Isk.state = Isk.cleanState(Isk.sampleData(name)); });
+    lookAround() {
+      const { settings, noAccount } = Isk.state;
+      Isk.update((s) => { Isk.state = Isk.cleanState({ ...Isk.sampleData(s.name), settings, noAccount }); });
+      scrollTo(0, 0);
     },
-    showAgain(el) { if (Isk.calm()) Isk.run('poke', el); else Isk.fillBoard(document.getElementById('welcome-art')); },
-    clearSample: () => Isk.replaceAll({ name: Isk.state.name, settings: Isk.state.settings, welcomed: true }, 'Sample data cleared. This is your fresh start.'),
+    clearSample: () => Isk.replaceAll(Isk.freshStart(), 'Sample data cleared. This is your fresh start.'),
     hideSetup: () => Isk.update((s) => { s.setupHidden = true; }),
+    noAccount: () => Isk.update((s) => { s.noAccount = true; }),
   });
 
   /* ------------------------------------------------------------------ */
@@ -148,7 +101,7 @@
   }
 
   function setup() {
-    const { classes, archive, reviewers, attempts } = Isk.state, ready = Isk.reviewers().find((r) => Isk.usableCards(r.cards).length);
+    const { name, classes, archive, reviewers, todos, attempts } = Isk.state, ready = Isk.reviewers().find((r) => Isk.usableCards(r.cards).length);
     const steps = [
       { done: classes.length || archive.length, title: 'Upload your schedule', text: 'A screenshot or photo is enough. I will turn it into your weekly calendar.', action: Isk.uploadButton('schedule', 'Upload schedule') },
       { done: reviewers.length, title: 'Upload a lesson', text: 'PDF, PowerPoint, Word or photos of the pages. I will make a reviewer from it.', action: Isk.uploadButton('lesson', 'Upload a file') },
@@ -159,11 +112,14 @@
     return html`
       <section class="setup" data-key="setup">
         <div class="section-head"><h2>Three steps to get going</h2><button type="button" class="link" data-do="hideSetup">Hide this</button></div>
+        ${!name && html`<form class="ask-name" data-submit="tellName" data-key="ask-name"><label for="your-name">What should I call you? <span class="optional">optional</span></label>
+          <div><input id="your-name" name="name" maxlength="40" autocomplete="given-name" placeholder="Your name"><button class="btn">Save</button></div></form>`}
         <ol class="steps">${steps.map((s, i) => html`
           <li class="step ${s.done && 'is-done'} ${i === next && 'is-next'}">
             <span class="step-mark">${s.done ? icon('check') : i + 1}</span>
             <div><h3>${s.title}</h3><p>${s.text}</p>${!s.done && s.action && html`<div class="row">${s.action}</div>`}</div>
           </li>`)}</ol>
+        ${!classes.length && !archive.length && !reviewers.length && !todos.length && html`<p class="setup-more">Nothing to upload yet? <button type="button" class="text-link" data-do="lookAround">Look around with sample data</button></p>`}
       </section>`;
   }
 
@@ -222,6 +178,7 @@
       return html`
         ${scene(now, todays, status)}
         ${Isk.state.sample && html`<div class="notice" data-key="sample"><p>You are looking at sample data. Tap anything to try it.</p><button type="button" class="btn" data-do="clearSample">Clear it and start fresh</button></div>`}
+        ${Isk.accountNotice()}
         ${setup()}
         <div class="columns">
           ${today(todays, status, minuteOf(now))}

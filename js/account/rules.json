@@ -1,0 +1,18 @@
+{
+  "rules": {
+    "users": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && auth.uid === $uid",
+        "head": {
+          "rev": { ".validate": "newData.isNumber() && newData.val() === (data.exists() ? data.val() : 0) + 1" },
+          "gone": { ".validate": "newData.val() === true" },
+          "index": { "$piece": { ".validate": "newData.isString() && newData.val().length < 20" } },
+          "$other": { ".validate": false }
+        },
+        "items": { "$piece": { ".validate": "newData.isString() && newData.val().length < 3000000" } },
+        "$other": { ".validate": false }
+      }
+    }
+  }
+}

@@ -56,7 +56,7 @@ test('every main screen draws with the sample data and with none', () => {
   const Isk = app();
   for (const data of [Isk.sampleData('Ana'), { welcomed: true }, null]) {
     Isk.state = Isk.cleanState(data);
-    for (const name of ['welcome', 'home', 'schedule', 'manage', 'todo', 'reviewers', 'quizzes', 'subjects', 'settings']) {
+    for (const name of ['home', 'schedule', 'manage', 'todo', 'reviewers', 'quizzes', 'subjects', 'settings']) {
       const html = String(Isk.views[name].render({}));
       assert.ok(html.includes('<h1'), `${name} has a title`);
       assert.doesNotMatch(html, /undefined|\[object|NaN/, name);

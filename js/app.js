@@ -8,8 +8,8 @@
   /* ---------- Which screen ---------- */
 
   function route() {
-    if (!Isk.state.welcomed) return ['welcome', {}];
-    const [page, id, part] = location.hash.replace(/^#\/?/, '').split('/');
+    const [page, id, part] = location.hash.replace(/^#\/?/, '').split('/'), at = Isk.tourAt(page, id);
+    if (at) return ['tour', { at }];
     if (page === 'schedule') return [id === 'todo' || id === 'manage' ? id : 'schedule', {}];
     if (page === 'reviewers') return [!id ? 'reviewers' : part === 'edit' ? 'reviewerEdit' : part === 'cards' ? 'flashcards' : 'reviewer', { id }];
     if (page === 'quizzes') return ['quizzes', {}];
@@ -23,9 +23,18 @@
   const scrolled = new Map();
   history.scrollRestoration = 'manual';
 
+  // Every page of the history gets a number, counted from where the app was opened. It tells new pages from those one comes back to.
+  let place = 0;
+  function count() {
+    if (typeof history.state === 'number') place = history.state; else history.replaceState(place += 1, '');
+  }
+  Isk.historyPlace = () => place;
+
   /** Draw the current screen. Same screen: update in place. New one: replace. */
   Isk.render = function (fresh) {
     const [name, params] = route();
+    // Who is inside does not see the introduction again by going back to it, and who is not does not get past it.
+    if (name === 'tour' ? !/^#\/(tour\/\d|login|signup|forgot)/.test(location.hash) : /^#\/(tour|login|signup|forgot)/.test(location.hash)) history.replaceState(place, '', name === 'tour' ? `#/tour/${params.at}` : '#/home');
     const view = Isk.views[name];
     const key = `${name}/${params.id || ''}`;
     const before = shown;
@@ -50,7 +59,7 @@
       main.classList.remove('is-entering');
       if (before) { void main.offsetWidth; main.classList.add('is-entering'); }
       document.body.classList.toggle('is-focus', Boolean(view.focus));
-      document.body.classList.toggle('is-welcome', name === 'welcome');
+      document.body.classList.toggle('is-tour', name === 'tour');
       document.querySelectorAll('[data-tab]').forEach((a) => {
         if (a.dataset.tab === view.tab) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
       });
@@ -61,17 +70,16 @@
     if (entered) {
       scrollTo(0, goingBack ? scrolled.get(key) || 0 : 0);
       goingBack = false;
-      if (history.state !== 'seen') history.replaceState('seen', '');
       const heading = main.querySelector('h1');
       if (heading && before && !main.contains(document.activeElement)) heading.focus({ preventScroll: true });
     }
   };
 
   Isk.go = function (hash, replace) {
-    if (replace) { history.replaceState(null, '', hash); Isk.render(); } else if (location.hash === hash) Isk.render(); else location.hash = hash;
+    if (replace) { history.replaceState(place, '', hash); Isk.render(); } else if (location.hash === hash) Isk.render(); else location.hash = hash;
   };
-  addEventListener('popstate', (e) => { goingBack = e.state === 'seen'; });
-  addEventListener('hashchange', () => { if (document.getElementById('sheet').open) Isk.closeSheet(); Isk.render(); });
+  addEventListener('popstate', (e) => { goingBack = typeof e.state === 'number'; });
+  addEventListener('hashchange', () => { count(); if (document.getElementById('sheet').open) Isk.closeSheet(); Isk.render(); });
 
   /* ---------- Theme and motion ---------- */
 
@@ -112,11 +120,15 @@
   /* ---------- Start ---------- */
 
   Isk.load();
+  Isk.startSync();
+  place = typeof history.state === 'number' ? history.state : -1;
+  count();
   Isk.dropUnusedSubjects();
   Isk.applySettings();
   Isk.initSheet();
   tick();
   Isk.render();
+  Isk.showSaved();
   if (Isk.state.reviewers.length) Isk.readLife();
   if (Isk.noStorage) Isk.toast('This browser is blocking storage, so nothing you add will be kept.');
 

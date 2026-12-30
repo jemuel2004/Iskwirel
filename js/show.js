@@ -1,4 +1,4 @@
-/* Iskwirrel fills in a timetable: a small one that says hello on the welcome screen,
+/* Iskwirrel fills in a timetable: a small one in the introduction (js/journey.js),
    and your own one after an upload. Both are only pictures: nothing has to be done in
    them, a tap or a key skips the second one, and with less motion neither of them moves. */
 (function (Isk) {
@@ -39,7 +39,7 @@
   }
 
   /* ------------------------------------------------------------------ */
-  /* The welcome screen: a small timetable that fills itself             */
+  /* In the introduction: a small timetable that fills itself            */
   /* ------------------------------------------------------------------ */
 
   // Name, time, column, first and last hour, color

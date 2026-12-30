@@ -70,7 +70,7 @@
         ${line('shareReviewer', 'share', 'Share', 'Send it to classmates as text')}
         ${open && line('print', 'print', 'Print', 'What is open now, on paper or as a PDF')}
         ${r.archived ? line('restoreReviewer', 'restore', 'Restore', 'Back to the list of reviewers') : line('archiveReviewer', 'archive', 'Archive', 'Put it away without losing it')}
-        ${line('deleteReviewer', 'trash', 'Delete', 'Remove it from this device', 'is-bad')}
+        ${line('deleteReviewer', 'trash', 'Delete', 'Remove it completely', 'is-bad')}
       </div>`);
   }
 
